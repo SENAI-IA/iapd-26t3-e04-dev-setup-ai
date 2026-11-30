@@ -1,3 +1,4 @@
+// StepPanel: painel da etapa ativa e navegação.
 import type { ReactNode } from 'react';
 import type { Step } from '../steps';
 

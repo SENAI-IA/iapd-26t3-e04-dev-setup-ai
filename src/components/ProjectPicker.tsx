@@ -1,13 +1,14 @@
-import type { SelectedProject } from '../types';
+// Seletor de projeto Java: botão, resultado da seleção e mensagem de erro.
+import type { SelectedProject } from '../../shared/types';
 
 interface ProjectPickerProps {
   project: SelectedProject | null;
   selecting: boolean;
+  error: string | null;
   onSelect: () => void;
 }
 
-// Seletor de projeto Java (diálogo nativo do Electron via App).
-function ProjectPicker({ project, selecting, onSelect }: ProjectPickerProps) {
+function ProjectPicker({ project, selecting, error, onSelect }: ProjectPickerProps) {
   return (
     <div className="project-picker">
       <button
@@ -19,6 +20,11 @@ function ProjectPicker({ project, selecting, onSelect }: ProjectPickerProps) {
         {selecting ? 'Abrindo…' : project ? 'Trocar pasta' : 'Selecionar pasta do projeto'}
       </button>
 
+      {error && (
+        <p className="project-picker__error" role="alert">
+          {error}
+        </p>
+      )}
       {project && (
         <div className="project-picker__result">
           <div className="project-picker__name">

@@ -316,6 +316,11 @@ body {
 .project-picker__badge--warn {
   color: var(--warn);
 }
+.project-picker__error {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--warn);
+}
 
 .panel__actions {
   grid-column: 1 / -1;
