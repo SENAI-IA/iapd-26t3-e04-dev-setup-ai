@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>DevSetup AI — Apresentação</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg-1:#07070d;--bg-2:#0b0b16;--c-1:#11111f;--c-2:#191a2c;--c-3:#24253b;
+  --b-1:#262842;--b-2:#363a5c;--fg:#f1f2fb;--fg-muted:#9ca0c4;
+  --accent:#6366f1;--accent-rgb:99 102 241;
+  --grad:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%);
+  --ok:#34d399;--warn:#fbbf24;
+  --sans:"Geist","Inter","Ubuntu Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"Geist Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;color:var(--fg);font-family:var(--sans);overflow:hidden}
+#stage{position:absolute;top:50%;left:50%;width:1280px;height:720px;transform-origin:center;
+  background:radial-gradient(900px 500px at 15% 0%,rgb(var(--accent-rgb)/.16),transparent 60%),
+             radial-gradient(700px 400px at 100% 100%,rgb(34 211 238/.08),transparent 60%),var(--bg-1);
+  overflow:hidden}
+.slide{position:absolute;inset:0;padding:56px 80px;display:none;flex-direction:column}
+.slide.active{display:flex}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--grad);display:grid;place-items:center;
+  font-size:22px;box-shadow:0 6px 20px rgb(var(--accent-rgb)/.35)}
+.brand span{color:var(--fg-muted);font-size:18px;font-weight:600}
+.eyebrow{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--fg-muted);font-weight:600;margin-bottom:10px}
+h1{font-size:64px;line-height:1.05;font-weight:700}
+h2{font-size:42px;line-height:1.1;font-weight:700;margin-bottom:28px}
+.sub{font-size:24px;color:var(--fg-muted);margin-top:18px;line-height:1.4}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{background:rgb(17 17 31/.85);border:1px solid var(--b-1);border-radius:14px;padding:22px 26px;
+  box-shadow:0 1px 0 rgb(255 255 255/.04) inset,0 12px 40px rgb(0 0 0/.55)}
+ul{list-style:none}
+li{font-size:24px;line-height:1.4;margin:14px 0;padding-left:30px;position:relative}
+li::before{content:"";position:absolute;left:0;top:.5em;width:10px;height:10px;border-radius:50%;background:var(--grad)}
+li b{color:#fff}li small{color:var(--fg-muted);font-size:20px}
+.grid{display:grid;gap:20px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+.center{margin:auto 0}
+.num{width:40px;height:40px;border-radius:50%;background:var(--grad);display:grid;place-items:center;font-weight:700;
+  box-shadow:0 0 0 6px rgb(var(--accent-rgb)/.18);flex:none}
+.steps{display:flex;justify-content:space-between;position:relative;margin:30px 0 40px}
+.steps::before{content:"";position:absolute;top:19px;left:5%;right:5%;height:3px;background:var(--b-1)}
+.step{position:relative;width:14%;text-align:center;font-size:17px;color:var(--fg)}
+.step .num{margin:0 auto 12px;font-size:18px}
+.step.off .num{background:var(--c-3);box-shadow:none;color:var(--fg-muted)}
+.step.off{color:var(--fg-muted)}
+.tag{display:inline-block;font-size:16px;font-weight:600;padding:4px 12px;border-radius:999px;border:1px solid var(--b-2);color:var(--fg-muted)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}
+.layer{display:flex;align-items:center;gap:18px;padding:16px 22px;margin-bottom:12px}
+.layer h3{font-size:22px}.layer p{font-size:18px;color:var(--fg-muted);margin-top:2px}
+.mono{font-family:var(--mono);font-size:18px;color:var(--fg-muted)}
+.shot{width:100%;border-radius:14px;border:1px solid var(--b-2);box-shadow:0 12px 40px rgb(0 0 0/.55)}
+.footer{margin-top:auto;display:flex;justify-content:space-between;font-family:var(--mono);font-size:14px;color:var(--fg-muted)}
+.bar{height:3px;background:var(--grad);position:absolute;left:0;bottom:0;transition:width .25s}
+.row{display:flex;gap:14px;align-items:flex-start}
+@media print{
+  @page{size:1280px 720px;margin:0}
+  html,body{overflow:visible;height:auto;background:var(--bg-1)}
+  #stage{position:static;transform:none!important}
+  .slide{display:flex!important;position:relative;height:720px;page-break-after:always;
+    background:radial-gradient(900px 500px at 15% 0%,rgb(var(--accent-rgb)/.16),transparent 60%),var(--bg-1);
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bar,#hint{display:none}
+}
+#hint{position:fixed;bottom:8px;right:12px;font-size:12px;color:#555;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1. Capa -->
+<section class="slide active">
+  <div class="center">
+    <div class="brand"><div class="logo">☕</div><span>IA para Devs · SENAI · Turma 26t1-e04</span></div>
+    <h1>DevSetup <span class="grad">AI</span></h1>
+    <p class="sub" style="max-width:820px">Prepara o ambiente de desenvolvimento de projetos Java automaticamente, até a aplicação rodar.</p>
+  </div>
+  <div class="footer"><span>Apresentação do projeto</span><span>Novembro / 2026</span></div>
+</section>
+
+<!-- 2. Problema -->
+<section class="slide">
+  <div class="eyebrow">O problema</div>
+  <h2>Setup manual, lento e frágil</h2>
+  <div class="grid g2" style="gap:28px">
+    <div>
+      <ul>
+        <li><b>READMEs longos</b> e muitas vezes desatualizados</li>
+        <li><b>Qual JDK? Maven? WildFly?</b> Versões incertas</li>
+        <li>Configurar Java, Maven, WildFly, banco e IntelliJ <b>um a um</b></li>
+        <li>Erro de configuração <b>trava o início</b> do trabalho</li>
+      </ul>
+    </div>
+    <div class="card" style="align-self:start">
+      <div class="eyebrow">Quando acontece</div>
+      <ul style="margin-top:6px">
+        <li style="font-size:21px;margin:8px 0">Novo integrante na equipe</li>
+        <li style="font-size:21px;margin:8px 0">Troca de projeto</li>
+        <li style="font-size:21px;margin:8px 0">Máquina nova ou formatada</li>
+        <li style="font-size:21px;margin:8px 0">Atualização de versões</li>
+      </ul>
+      <p style="color:var(--fg-muted);font-size:18px;margin-top:14px">Mais afetados: novos devs e estagiários. Sêniores são interrompidos para ajudar.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Solução -->
+<section class="slide">
+  <div class="eyebrow">A solução</div>
+  <h2>Um app desktop com <span class="grad">IA</span> que faz o setup</h2>
+  <div class="grid g3" style="margin-top:10px">
+    <div class="card"><div style="font-size:34px">📁</div><h3 style="margin:10px 0 6px;font-size:24px">Seleciona</h3><p style="color:var(--fg-muted);font-size:20px;line-height:1.4">O dev escolhe o projeto Java que quer preparar.</p></div>
+    <div class="card"><div style="font-size:34px">🔍</div><h3 style="margin:10px 0 6px;font-size:24px">Analisa</h3><p style="color:var(--fg-muted);font-size:20px;line-height:1.4">Varre a máquina e lê os requisitos do projeto. A IA monta o plano.</p></div>
+    <div class="card"><div style="font-size:34px">🚀</div><h3 style="margin:10px 0 6px;font-size:24px">Instala e valida</h3><p style="color:var(--fg-muted);font-size:20px;line-height:1.4">Configura o que falta, roda o projeto e corrige se falhar.</p></div>
+  </div>
+  <p class="sub" style="margin-top:40px">Cenário-alvo: da <b style="color:#fff">máquina vazia</b> para a <b style="color:#fff">aplicação rodando</b>, sem seguir README.</p>
+</section>
+
+<!-- 4. Fluxo -->
+<section class="slide">
+  <div class="eyebrow">Como funciona</div>
+  <h2>Fluxo em 7 etapas</h2>
+  <div class="steps">
+    <div class="step"><div class="num">1</div>Selecionar projeto</div>
+    <div class="step"><div class="num">2</div>Selecionar IDE</div>
+    <div class="step"><div class="num">3</div>Varrer máquina</div>
+    <div class="step"><div class="num">4</div>Planejar com IA</div>
+    <div class="step"><div class="num">5</div>Instalar e configurar</div>
+    <div class="step"><div class="num">6</div>Abrir IDE e rodar</div>
+    <div class="step"><div class="num">7</div>Validar e corrigir</div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><b>Se o projeto não subir</b><p style="color:var(--fg-muted);font-size:20px;margin-top:6px">A IA lê o log, identifica o erro, corrige e tenta de novo.</p></div>
+    <div class="card"><b>Se faltar credencial</b><p style="color:var(--fg-muted);font-size:20px;margin-top:6px">O app pede ao dev e grava só no <span class="mono">.env</span> do projeto.</p></div>
+  </div>
+</section>
+
+<!-- 5. Arquitetura -->
+<section class="slide">
+  <div class="eyebrow">Arquitetura e stack</div>
+  <h2>IA é o <span class="grad">cérebro</span>, scripts são os braços</h2>
+  <div class="grid g2" style="grid-template-columns:1.25fr 1fr;gap:28px">
+    <div>
+      <div class="card layer"><div class="num">1</div><div><h3>Coletores (Python)</h3><p>Varrem a máquina e devolvem fatos em JSON</p></div></div>
+      <div class="card layer"><div class="num">2</div><div><h3>IA orquestradora</h3><p>Devolve um plano de ações. Decide, mas não executa</p></div></div>
+      <div class="card layer"><div class="num">3</div><div><h3>Executores (Bash, apt, SDKMAN, MCP)</h3><p>Executam cada ação e reportam o resultado</p></div></div>
+      <div class="card layer"><div class="num">4</div><div><h3>Loop de validação</h3><p>Roda o projeto e devolve o log à IA se falhar</p></div></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="eyebrow">Stack</div>
+        <p style="font-size:20px;line-height:1.7">Electron + React + TypeScript (Vite)<br>IA multi-provedor: Claude e OpenAI<br>MCP para controlar o IntelliJ</p>
+      </div>
+      <div class="card">
+        <div class="eyebrow">Confiabilidade</div>
+        <p style="font-size:19px;line-height:1.6;color:var(--fg-muted)">Steps idempotentes e verificáveis<br>Teto de tentativas, sem loop infinito<br>Log visível, sem caixa-preta</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Andamento -->
+<section class="slide">
+  <div class="eyebrow">Andamento</div>
+  <h2>Onde estamos</h2>
+  <div class="grid" style="grid-template-columns:1.1fr 1fr;gap:32px;align-items:start">
+    <div>
+      <ul>
+        <li><span class="ok">✔</span> <b>Documentação</b> <small>contexto, pitch e guia de execução</small></li>
+        <li><span class="ok">✔</span> <b>Esqueleto do app</b> <small>Electron + React + TS</small></li>
+        <li><span class="ok">✔</span> <b>Interface do fluxo</b> <small>stepper de 7 etapas e seleção de projeto</small></li>
+        <li><span class="ok">✔</span> <b>Novo visual</b> <small>tema escuro, logo, header e footer</small></li>
+        <li><span class="warn">◐</span> <b>Reestruturação do frontend</b> <small>spec em andamento</small></li>
+        <li><span style="color:var(--fg-muted)">○</span> <b>Coletores, IA, executores e MCP</b> <small>a iniciar</small></li>
+      </ul>
+    </div>
+    <div>
+      <img class="shot" src="tela-etapa1.png" alt="Tela da etapa 1 do DevSetup AI" onerror="this.outerHTML='<div class=&quot;card&quot; style=&quot;height:300px;display:grid;place-items:center;color:var(--fg-muted)&quot;>Coloque tela-etapa1.png nesta pasta</div>'">
+      <p class="mono" style="margin-top:10px;text-align:center">Etapa 1 de 7: Selecionar projeto</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Escopo e próximos passos -->
+<section class="slide">
+  <div class="eyebrow">Escopo e próximos passos</div>
+  <h2>MVP enxuto, com caminho claro</h2>
+  <div class="grid g2" style="gap:24px">
+    <div class="card">
+      <h3 style="font-size:24px;margin-bottom:6px" class="ok">No MVP</h3>
+      <ul>
+        <li style="font-size:20px;margin:9px 0">Java / Maven no Linux</li>
+        <li style="font-size:20px;margin:9px 0">IntelliJ IDEA</li>
+        <li style="font-size:20px;margin:9px 0">JDK, Maven, WildFly, PostgreSQL e Docker</li>
+        <li style="font-size:20px;margin:9px 0">1 tentativa de correção automática</li>
+      </ul>
+      <h3 style="font-size:24px;margin:16px 0 6px;color:var(--fg-muted)">Depois</h3>
+      <p style="font-size:19px;color:var(--fg-muted);line-height:1.5">Correção multi-tentativa, outras stacks e IDEs, Windows e macOS</p>
+    </div>
+    <div class="card">
+      <h3 style="font-size:24px;margin-bottom:12px" class="grad">Próximos passos</h3>
+      <div class="row" style="margin:12px 0"><div class="num">1</div><span style="font-size:22px;padding-top:6px">Coletores de varredura</span></div>
+      <div class="row" style="margin:12px 0"><div class="num">2</div><span style="font-size:22px;padding-top:6px">Plano gerado pela IA</span></div>
+      <div class="row" style="margin:12px 0"><div class="num">3</div><span style="font-size:22px;padding-top:6px">Executores de instalação</span></div>
+      <div class="row" style="margin:12px 0"><div class="num">4</div><span style="font-size:22px;padding-top:6px">Run no IntelliJ via MCP</span></div>
+    </div>
+  </div>
+  <div class="footer"><span>DevSetup AI</span><span>Obrigado! Perguntas?</span></div>
+</section>
+
+<div class="bar" id="bar"></div>
+</div>
+<div id="hint">← → navegar · F tela cheia</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')],bar=document.getElementById('bar'),stage=document.getElementById('stage');
+let i=Math.max(0,Math.min(slides.length-1,(parseInt(location.hash.slice(1))||1)-1));
+function show(n){i=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+  bar.style.width=((i+1)/slides.length*100)+'%';history.replaceState(null,'','#'+(i+1))}
+function fit(){const s=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform=`translate(-50%,-50%) scale(${s})`}
+addEventListener('resize',fit);fit();show(i);
+addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key))show(i+1);
+  else if(['ArrowLeft','PageUp','Backspace'].includes(e.key))show(i-1);
+  else if(e.key==='Home')show(0);else if(e.key==='End')show(slides.length-1);
+  else if(e.key==='f'||e.key==='F')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+});
+addEventListener('click',e=>{show(e.clientX>innerWidth/3?i+1:i-1)});
+</script>
+</body>
+</html>
