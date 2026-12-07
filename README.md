@@ -59,25 +59,28 @@ Guia completo (pré-requisitos, IntelliJ, troubleshooting): [`docs/como-rodar.md
 | Documento | Conteúdo |
 |-----------|----------|
 | [`docs/contexto.md`](docs/contexto.md) | Contexto completo do projeto (problema, solução, arquitetura, escopo) |
+| [`docs/arquitetura.md`](docs/arquitetura.md) | Camadas, fluxo ponta a ponta e como adicionar um passo |
 | [`docs/como-rodar.md`](docs/como-rodar.md) | Guia de execução local |
 | [`docs/DevSetup-AI.pdf`](docs/DevSetup-AI.pdf) | Pitch inicial |
 | [`fichas/`](fichas/) | Fichas das dinâmicas da aula |
 
 ## Estrutura do projeto
-
 ```
 .
-├── electron/          # processo principal do Electron
-│   ├── main.ts        # cria a janela e gerencia o ciclo de vida
-│   └── preload.ts     # ponte segura entre main e interface (contextBridge)
+├── shared/            # contrato main↔renderer (canais IPC e tipos)
+├── electron/          # processo principal
+│   ├── main.ts        # ciclo de vida do app
+│   ├── window.ts      # criação da janela
+│   ├── preload.ts     # ponte segura (contextBridge)
+│   ├── ipc/           # handlers IPC por domínio
+│   └── services/      # lógica do sistema
 ├── src/               # interface (React + TypeScript)
-│   ├── main.tsx
-│   ├── App.tsx
-│   └── App.css
-├── docs/              # documentação
-├── fichas/            # fichas das dinâmicas
-├── index.html
-├── vite.config.ts
-├── tsconfig.json
-└── package.json
+│   ├── App.tsx        # composição
+│   ├── steps.ts       # passos do wizard
+│   ├── stepRules.ts   # regra de avanço por passo
+│   ├── hooks/         # estado e navegação
+│   ├── services/      # acesso à ponte window.devSetup
+│   └── components/    # apresentação
+├── docs/              # documentação (ver arquitetura.md)
+└── fichas/            # fichas das dinâmicas
 ```

@@ -1,3 +1,4 @@
+// Stepper: trilha de etapas e barra de progresso.
 import type { Step } from '../steps';
 
 interface StepperProps {

@@ -1,8 +1,17 @@
 // Fonte única dos passos do fluxo DevSetup AI.
 // A ordem aqui define a ordem exibida no wizard da interface.
 
+export type StepId =
+  | 'projeto'
+  | 'ide'
+  | 'varredura'
+  | 'plano'
+  | 'instalacao'
+  | 'execucao'
+  | 'validacao';
+
 export interface Step {
-  id: string;
+  id: StepId;
   title: string;
   description: string;
   icon: string;

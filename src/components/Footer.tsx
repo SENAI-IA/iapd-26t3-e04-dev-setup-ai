@@ -1,14 +1,10 @@
-interface Versions {
-  node: string;
-  chrome: string;
-  electron: string;
-}
+// Footer: versões de runtime. Renderiza só quando há versões disponíveis.
+import type { RuntimeVersions } from '../../shared/types';
 
 interface FooterProps {
-  versions?: Versions;
+  versions?: RuntimeVersions;
 }
 
-// Footer: versões de runtime. Render condicional (só com versões disponíveis).
 function Footer({ versions }: FooterProps) {
   if (!versions) {
     return null;
