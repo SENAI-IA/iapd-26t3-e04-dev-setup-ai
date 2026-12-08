@@ -1,19 +1,18 @@
 // Raiz da interface: só compõe hooks e componentes.
 import { STEPS } from './steps';
-import { canAdvanceByStep } from './stepRules';
-import { useProjectSelection } from './hooks/useProjectSelection';
+import { blockerByStep, canAdvanceByStep } from './stepRules';
+import { renderStepContent } from './stepContent';
+import { useSetupFlow } from './hooks/useSetupFlow';
 import { useWizard } from './hooks/useWizard';
 import Header from './components/Header';
 import Stepper from './components/Stepper';
 import StepPanel from './components/StepPanel';
-import ProjectPicker from './components/ProjectPicker';
 import Footer from './components/Footer';
 
 function App() {
-  const projectSelection = useProjectSelection();
-  const wizard = useWizard((stepId) =>
-    canAdvanceByStep[stepId]({ project: projectSelection.project }),
-  );
+  const flow = useSetupFlow();
+  const wizard = useWizard((stepId) => canAdvanceByStep(stepId, flow.context));
+  const content = renderStepContent(flow)[wizard.step.id];
 
   return (
     <div className="app">
@@ -29,22 +28,14 @@ function App() {
         />
         <StepPanel
           step={wizard.step}
-          current={wizard.current}
-          total={STEPS.length}
+          position={{ current: wizard.current, total: STEPS.length, isFirst: wizard.isFirst, isLast: wizard.isLast }}
           canAdvance={wizard.canAdvance}
-          isFirst={wizard.isFirst}
-          isLast={wizard.isLast}
+          blocker={blockerByStep[wizard.step.id](flow.context)}
+          completed={wizard.completed}
           onPrev={wizard.goPrev}
           onNext={wizard.goNext}
         >
-          {wizard.step.id === 'projeto' && (
-            <ProjectPicker
-              project={projectSelection.project}
-              selecting={projectSelection.selecting}
-              error={projectSelection.error}
-              onSelect={projectSelection.select}
-            />
-          )}
+          {content()}
         </StepPanel>
       </main>
       <Footer versions={window.devSetup?.versions} />

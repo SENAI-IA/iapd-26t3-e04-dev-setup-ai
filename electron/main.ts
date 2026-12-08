@@ -2,8 +2,14 @@
 import { app, BrowserWindow } from 'electron';
 import { createWindow } from './window';
 import { registerProjectHandlers } from './ipc/project';
+import { registerMachineHandlers } from './ipc/machine';
+import { registerPlanHandlers } from './ipc/plan';
+import { registerExecutionHandlers } from './ipc/execution';
 
 registerProjectHandlers();
+registerMachineHandlers();
+registerPlanHandlers();
+registerExecutionHandlers();
 
 // O app só pode criar janelas após o Electron estar pronto.
 app.whenReady().then(() => {

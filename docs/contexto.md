@@ -84,7 +84,7 @@ tratada como caminho normal, não exceção**:
   seguir — ex: instalou Java? valida `java -version`).
 - Falhou um step → captura erro → IA interpreta → corrige → reexecuta **só aquele
   step**, não o fluxo inteiro.
-- **Teto de tentativas** (ex: 3). Estourou → para, mostra ao dev o que tentou, o
+- **Teto de tentativas** (MVP: 1 correção automática). Estourou → para, mostra ao dev o que tentou, o
   erro e o passo manual sugerido. Degradação graciosa, nunca loop infinito.
 - **Transparência:** o dev vê cada ação (antes/depois) em log na tela. Sem
   caixa-preta.

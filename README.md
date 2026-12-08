@@ -146,8 +146,9 @@ A IA, no desenho do produto, só decide o plano. Scripts executam cada ação e 
 | App | Electron 33 |
 | Interface | React 18, TypeScript, Vite 5 |
 | Contrato entre janela e sistema | IPC |
-| Automação prevista | Bash, apt, SDKMAN e scripts Python |
-| IA prevista | Claude e OpenAI — planeja, não executa |
+| Automação | Bash, apt, SDKMAN e scripts Python |
+| IA | Google Gemini (tier gratuito) como padrão, com interface para trocar de provedor |
+| Integração IDE | MCP (abrir IntelliJ e dar run) |
 | IDE do MVP | IntelliJ IDEA |
 
 ## Outros comandos
@@ -158,6 +159,7 @@ A IA, no desenho do produto, só decide o plano. Scripts executam cada ação e 
 | `npm run typecheck` | Checa os tipos, sem gerar arquivo e sem abrir janela |
 | `npm run build` | Checa os tipos e gera o build em `dist/` e `dist-electron/` |
 | `npm run preview` | Serve o build web pelo Vite, sem a janela do Electron |
+| `npm run test:scan` | Executa os testes dos coletores Python da varredura |
 
 ## Arquitetura
 
@@ -165,16 +167,28 @@ A interface não mexe no sistema direto. Ela pede a uma ponte, que repassa ao pr
 
 O desenho das camadas e como acrescentar um passo estão em [`docs/arquitetura.md`](docs/arquitetura.md). Esse arquivo não é necessário para instalar nem para usar o app.
 
-## Estrutura
+## Estrutura do projeto
 
 ```
 .
-├── electron/     # janela, diálogo de pasta e leitura de pom.xml
-├── shared/       # contrato entre a janela e o processo do sistema
-├── src/          # interface do wizard
-├── docs/         # contexto, arquitetura e um guia extra de execução
-├── fichas/       # fichas das dinâmicas do curso
-└── .kiro/        # specs do que ainda será construído
+├── shared/            # contrato main↔renderer (canais IPC, tipos, catálogo de ações)
+├── scripts/scan/      # coletores Python (IntelliJ, varredura, leitura do projeto) + testes
+├── electron/          # processo principal
+│   ├── main.ts        # ciclo de vida do app
+│   ├── window.ts      # criação da janela
+│   ├── preload.ts     # ponte segura (contextBridge)
+│   ├── ipc/           # handlers IPC por domínio
+│   └── services/      # lógica do sistema (ai, plan, execution, run, fix, ...)
+├── src/               # interface (React + TypeScript)
+│   ├── App.tsx        # composição
+│   ├── steps.ts       # passos do wizard
+│   ├── stepRules.ts   # regra de avanço por passo
+│   ├── stepContent.tsx # conteúdo de cada passo
+│   ├── hooks/         # estado de cada passo
+│   ├── services/      # acesso à ponte window.devSetup
+│   └── components/    # apresentação
+├── docs/              # documentação (ver arquitetura.md)
+└── fichas/            # fichas das dinâmicas
 ```
 
 ## Escopo do MVP

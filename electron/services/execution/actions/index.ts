@@ -1,0 +1,25 @@
+// Mapa ação do catálogo → handler. O tipo Record obriga a existir um handler por ação.
+import type { ActionType } from '../../../../shared/catalog';
+import { envCreateFromExample, envUpdateValues } from './env';
+import { ideCreateRunConfig, ideSetProjectJdk, manual, mavenBuild } from './ide';
+import { sdkmanInstall, sdkmanSetDefault } from './sdkman';
+import { aptInstall, dockerAddUserToGroup, serviceStart } from './system';
+import type { ActionHandler } from './types';
+import { wildflyDownload } from './wildfly';
+
+export const ACTION_HANDLERS: Record<ActionType, ActionHandler> = {
+  'sdkman.install': sdkmanInstall,
+  'sdkman.setDefault': sdkmanSetDefault,
+  'apt.install': aptInstall,
+  'service.start': serviceStart,
+  'docker.addUserToGroup': dockerAddUserToGroup,
+  'wildfly.download': wildflyDownload,
+  'env.createFromExample': envCreateFromExample,
+  'env.updateValues': envUpdateValues,
+  'maven.build': mavenBuild,
+  'ide.setProjectJdk': ideSetProjectJdk,
+  'ide.createRunConfig': ideCreateRunConfig,
+  manual,
+};
+
+export type { ExecContext } from './types';

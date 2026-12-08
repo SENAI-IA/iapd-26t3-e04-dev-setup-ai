@@ -41,7 +41,7 @@ function ProjectPicker({ project, selecting, error, onSelect }: ProjectPickerPro
           >
             {project.isMaven
               ? '✓ Projeto Maven (pom.xml encontrado)'
-              : '⚠ pom.xml não encontrado nesta pasta'}
+              : '⚠ pom.xml não encontrado nesta pasta. Escolha a pasta raiz de um projeto Maven para continuar.'}
           </span>
         </div>
       )}

@@ -9,7 +9,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:scan": "python3 -m unittest discover -s scripts/scan/tests -t scripts/scan"
   },
   "devDependencies": {
     "@types/react": "18.3.12",
@@ -22,6 +23,7 @@
     "vite-plugin-electron-renderer": "0.14.6"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   }

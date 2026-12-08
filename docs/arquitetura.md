@@ -15,17 +15,30 @@ pede ao preload, que repassa ao main.
 
 | Pasta | Responsabilidade |
 |-------|------------------|
-| `shared/` | Contrato main↔renderer: `IPC` (canais) e tipos (`SelectedProject`, `DevSetupApi`) |
+| `shared/` | Contrato main↔renderer: canais `IPC`, `DevSetupApi` e os tipos de cada passo (`ide`, `scan`, `project`, `catalog`, `plan`, `execution`, `run`, `aiProviders`) |
+| `scripts/scan/` | Coletores Python, só leitura: `ide_check.py` (passo 2), `scan.py` (passo 3), `project_reader.py` (passo 4) |
 | `electron/main.ts` | Ciclo de vida do app |
 | `electron/window.ts` | Criação da janela |
 | `electron/preload.ts` | Expõe `window.devSetup` |
-| `electron/ipc/` | Registra handlers IPC por domínio |
-| `electron/services/` | Lógica do sistema (diálogo, leitura de `pom.xml`) |
-| `src/App.tsx` | Compõe hooks e componentes |
-| `src/steps.ts` / `src/stepRules.ts` | Definição dos passos e regra de avanço de cada um |
-| `src/hooks/` | `useWizard` (navegação) e `useProjectSelection` (projeto) |
+| `electron/ipc/` | Handlers finos: `project`, `machine` (passos 2–3), `plan` (4 e correção), `execution` (5–6) |
+| `electron/services/` | `python.ts` roda os coletores; `ide`, `scan`; `ai/` (provedores); `plan/` (fatos, prompt, validador); `execution/` (executor, ações, cliente MCP); `run/` (subiu?); `fix/` (correção) |
+| `src/App.tsx` | Compõe `useSetupFlow`, `useWizard` e o painel |
+| `src/steps.ts` / `src/stepRules.ts` | Passos e regra de avanço + frase do que falta, por passo |
+| `src/stepContent.tsx` | Mapa `StepId → componente` (sem `if` por id) |
+| `src/hooks/` | Um hook por passo (`useIdeCheck`, `useScan`, `usePlan`, `useExecution`, `useAppRun`, `useFix`) e `useSetupFlow`, que junta tudo |
 | `src/services/` | Única porta do renderer para `window.devSetup` |
 | `src/components/` | Apresentação pura (props in, eventos out) |
+
+## Princípios do fluxo
+
+- **A IA escolhe, o catálogo define.** A IA devolve só `{ action, params, title, reason }`.
+  Comando, risco e sudo saem de `shared/catalog.ts`; `plan/planValidation.ts` recusa ação,
+  parâmetro ou valor fora das regras antes de qualquer execução.
+- **"Subiu ou não" é regra, não IA.** `run/readiness.ts` lê o log e `run/httpProbe.ts` testa a URL.
+- **Segredos não saem.** O `.env` real nunca é lido; valores digitados ficam só no `.env` do
+  projeto e na máscara em memória (`services/secrets.ts`), aplicada a log, tela e IA.
+- **sudo pelo sistema.** `pkexec` mostra a janela de senha do Linux; o app nunca vê a senha.
+- **Caminho só do diálogo.** A pasta do projeto fica no main; o renderer não envia caminhos.
 
 ## Fluxo ponta a ponta: selecionar projeto
 
@@ -42,6 +55,20 @@ ProjectPicker (clique)
 
 ## Como adicionar um passo novo
 1. Incluir o id em `StepId` e o item em `STEPS` (`src/steps.ts`).
-2. Definir a regra em `canAdvanceByStep` (o compilador exige).
-3. Criar `ipc/x.ts` + `services/x.ts` (main), `services/x.ts` + `hooks/useX.ts` (renderer) e o componente.
+2. Definir a regra em `blockerByStep` (o compilador exige) e o conteúdo em `src/stepContent.tsx`.
+3. Criar `ipc/x.ts` + `services/x.ts` (main), `services/` + `hooks/useX.ts` (renderer) e o componente.
 4. Declarar canal e tipos em `shared/`.
+
+## Como adicionar uma ação ao plano
+1. Entrada em `shared/catalog.ts` (`ACTION_TYPES` e `CATALOG`, com as regras dos parâmetros).
+2. Handler em `electron/services/execution/actions/` com `check` e `run`, registrado em `actions/index.ts`
+   (o tipo `Record<ActionType, ActionHandler>` obriga).
+3. Regra de contexto, se houver, em `plan/planValidation.ts`.
+
+## Como trocar de provedor de IA
+Serviço no formato da API da OpenAI: nova entrada em `shared/aiProviders.ts`. Formato próprio:
+arquivo em `electron/services/ai/` que implementa `AiProvider` e entrada em `FACTORIES`.
+
+## Testes
+`npm run test:scan` roda os testes Python (`scripts/scan/tests`). Não há testes automatizados
+em TypeScript no MVP (decisão de 07/12).

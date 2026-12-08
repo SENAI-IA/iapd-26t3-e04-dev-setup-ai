@@ -1,8 +1,11 @@
 // Regra de sistema dos projetos: diálogo de pasta e detecção de pom.xml.
+// A pasta escolhida fica guardada aqui; os outros passos nunca recebem caminho do renderer.
 import { dialog } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import type { SelectedProject } from '../../shared/types';
+
+let selectedProjectPath: string | null = null;
 
 // Descreve a pasta informada (nome e se é um projeto Maven).
 export function inspectProject(projectPath: string): SelectedProject {
@@ -22,5 +25,11 @@ export async function pickProject(): Promise<SelectedProject | null> {
   if (result.canceled || result.filePaths.length === 0) {
     return null;
   }
-  return inspectProject(result.filePaths[0]);
+  selectedProjectPath = result.filePaths[0];
+  return inspectProject(selectedProjectPath);
+}
+
+// Última pasta escolhida no diálogo (fonte confiável para os outros serviços).
+export function getSelectedProjectPath(): string | null {
+  return selectedProjectPath;
 }

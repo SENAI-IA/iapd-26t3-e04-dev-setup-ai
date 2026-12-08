@@ -18,7 +18,7 @@ em um wizard. É o esqueleto onde as demais features se encaixam.
 1. ✅ WHEN o dev clicar em "Selecionar pasta do projeto", THE app SHALL abrir o diálogo nativo de seleção de diretório. (`ipcMain.handle('project:select')`)
 2. ✅ WHEN o dev escolher uma pasta, THE app SHALL exibir o nome, o caminho completo e se existe `pom.xml` na raiz.
 3. ✅ IF o dev cancelar o diálogo, THEN THE app SHALL manter o estado anterior sem erro. (o handler retorna `null` e o estado não muda)
-4. ✅ IF a pasta não tiver `pom.xml`, THEN THE app SHALL exibir um aviso, sem bloquear a seleção. (badge "⚠ pom.xml não encontrado")
+4. ✅ IF a pasta não tiver `pom.xml`, THEN THE app SHALL exibir o aviso e manter "Avançar" desabilitado até o dev escolher uma pasta com `pom.xml`. (badge "⚠ pom.xml não encontrado"; decisão de 07/12)
 
 ### Requisito 2 — Wizard de steps
 
@@ -37,12 +37,12 @@ em um wizard. É o esqueleto onde as demais features se encaixam.
 ## Lacunas conhecidas (ainda não cobertas)
 
 - 🟡 **Steps 2 a 7 são só texto.** Mostram título e descrição, e o "Avançar" fica sempre habilitado. Cada spec seguinte deve definir a regra de liberação do seu step (ex.: step "Varrer máquina" só avança após varredura concluída).
-- ⬜ **Step "Selecionar IDE":** não há controle de escolha. O MVP é fixo em IntelliJ, então basta exibir a IDE fixa como selecionada, ou desabilitar o campo.
-- ⬜ **Estado do wizard não persiste.** Fechar o app perde o projeto selecionado e o progresso.
+- ⬜ **Step "Selecionar IDE":** passa a ser "Verificar IntelliJ" (instalação + MCP, somente leitura). Ver spec `07-verificacao-intellij`.
+- **Estado do wizard não persiste** (fora do MVP, decisão de 07/12). Fechar o app perde o projeto selecionado e o progresso.
 - ⬜ **Testes automatizados:** não há nenhum (o `package.json` não tem runner).
 - ⬜ **Validação do caminho no main:** o handler só checa `pom.xml`. Falta checar permissão de leitura e tratar o caso de a pasta ser um submódulo (`pom.xml` só em subpasta).
 
-## Pendências de decisão
+## Decisões registradas (07/12)
 
-- [ ] Pasta sem `pom.xml` deve bloquear o avanço? Hoje só avisa. `[A VALIDAR]`
-- [ ] Persistir a última pasta escolhida (ver ideia I-3 / histórico de projetos).
+- Pasta sem `pom.xml` bloqueia o avanço (o MVP é só para projetos Maven).
+- O app **não** lembra a última pasta escolhida nem o progresso entre execuções (fora do MVP).
