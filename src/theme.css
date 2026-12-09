@@ -1,55 +1,25 @@
-/* Design tokens — dark com matiz índigo + acento em gradiente índigo→violeta.
- * Acento continua restrito aos pontos de DD-2 (step ativo, progresso, primário, foco)
- * + logo da marca.
- * Spec: .kiro/specs/reestruturacao-frontend/design.md (R1, DD-2) */
+/* Aliases dos tokens antigos apontando para os tokens do shadcn (index.css).
+ * Existem só para os estilos de steps.css/App.css que ainda não migraram; não criar uso novo. */
 :root {
-  /* Backgrounds — quase preto com matiz índigo para profundidade */
-  --bg-1: #07070d; /* página */
-  --bg-2: #0b0b16; /* superfície secundária */
+  --bg-1: var(--background);
+  --bg-2: var(--background);
+  --c-1: var(--card);
+  --c-1-rgb: 27 27 27; /* --card em canais RGB, para fundos translúcidos */
+  --c-2: var(--secondary);
+  --c-3: var(--muted);
+  --b-1: var(--border);
+  --b-2: var(--input);
+  --b-3: var(--ring);
+  --fg: var(--foreground);
+  --fg-muted: var(--muted-foreground);
+  --ok: var(--success);
+  --warn: var(--warning);
 
-  /* Component backgrounds (default / hover / active) */
-  --c-1: #11111f;
-  --c-1-rgb: 17 17 31; /* --c-1 em canais RGB, para fundos translúcidos */
-  --c-2: #191a2c;
-  --c-3: #24253b;
-
-  /* Borders (default / hover / active) */
-  --b-1: #262842;
-  --b-2: #363a5c;
-  --b-3: #4a4f78;
-
-  /* High-contrast surfaces */
-  --hc-1: #eef0ff;
-  --hc-2: #ffffff;
-
-  /* Text & icons */
-  --fg-muted: #9ca0c4; /* secundário — lavanda acinzentado */
-  --fg: #f1f2fb;       /* primário */
-
-  /* Acento da marca — índigo → violeta.
-   * Tons 600 garantem contraste ≥ 4.5:1 com texto branco. */
-  --accent: #6366f1;
-  --accent-rgb: 99 102 241;
-  --accent-hover: #4f46e5;
-  --accent-fg: #ffffff;
-  --accent-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-  --accent-gradient-hover: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
-  --accent-2-rgb: 34 211 238; /* ciano — só em brilho de fundo */
-
-  --ok: #34d399;    /* sucesso — esmeralda */
-  --ok-fg: #052e1f; /* texto sobre --ok */
-  --warn: #fbbf24;  /* aviso — âmbar */
-
-  /* Tipografia */
-  --font-sans: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-
-  /* Raio */
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
 
-  /* Espaçamento */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -57,11 +27,5 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  /* Sombra */
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-2: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 40px rgb(0 0 0 / 0.55);
-  --shadow-accent: 0 6px 20px rgb(var(--accent-rgb) / 0.35);
-
-  /* Foco visível (R6) */
-  --ring: 0 0 0 2px var(--bg-1), 0 0 0 4px var(--accent);
+  --shadow-2: none;
 }

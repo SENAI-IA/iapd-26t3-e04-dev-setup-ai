@@ -73,6 +73,7 @@ comando. Catálogo do MVP:
 | `wildfly.download` | `version` `^\d+\.\d+\.\d+\.Final$` | não | baixo | checksum do download confere e manifesto do WildFly em `~/dev/server/wildfly-<versão>` mostra a versão |
 | `env.createFromExample` | `keys` ⊆ `envExampleKeys` | não | baixo | `.env` existe e está no `.gitignore` |
 | `env.updateValues` | `keys` ⊆ `envExampleKeys` (usada pela correção do passo 7, spec 05 DD-9) | não | baixo | `.env` tem as chaves com valores novos |
+| `maven.installSettings` | — (copia `docker/settings.xml` do projeto; o caminho é fixo, não vem da IA) | não | médio | `~/.m2/settings.xml` igual ao `docker/settings.xml` |
 | `maven.build` | `useWrapper` boolean | não | baixo | exit code 0 |
 | `ide.setProjectJdk` | `jdkPath` ∈ JDKs da varredura ou instalados no plano | não | baixo | **manual no MVP** (DD-13): o app mostra "File → Project Structure → SDK → `<jdkPath>`" e o dev confirma |
 | `ide.createRunConfig` | `kind` ∈ {wildfly-local, maven}. Se `maven`: `goal` ∈ `MAVEN_RUN_GOALS` e `module` ∈ `pom.modules` ou vazio (projeto inteiro). Se `wildfly-local`: `wildflyPath` | não | baixo | arquivo `.run/*.run.xml` criado |

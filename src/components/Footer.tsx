@@ -10,8 +10,8 @@ function Footer({ versions }: FooterProps) {
     return null;
   }
   return (
-    <footer className="app__footer">
-      <ul className="app__versions">
+    <footer className="border-t pt-4">
+      <ul className="m-0 flex list-none justify-center gap-6 p-0 font-mono text-xs text-muted-foreground">
         <li>Electron {versions.electron}</li>
         <li>Chromium {versions.chrome}</li>
         <li>Node {versions.node}</li>

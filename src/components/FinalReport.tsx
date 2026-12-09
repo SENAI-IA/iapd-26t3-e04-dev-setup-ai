@@ -4,7 +4,8 @@ import type { ApprovedPlan, GeneratedPlan } from '../../shared/plan';
 import type { RunOutcome } from '../../shared/run';
 import type { ScanResult } from '../../shared/scan';
 import type { StepState } from '../hooks/useExecution';
-import { CheckLine } from './ui';
+import { CheckLine } from './feedback';
+import { Button } from '@/components/ui/button';
 
 export interface ReportData {
   outcome: RunOutcome;
@@ -50,7 +51,7 @@ function FinalReport({ data, onOpenLogs }: { data: ReportData; onOpenLogs: () =>
       {!outcome.ok && data.fixPlan && (
         <p className="muted">Passo manual sugerido: {data.fixPlan.steps.filter((s) => s.action === 'manual').map((s) => s.title).join('; ') || 'veja o diagnóstico acima e o log.'}</p>
       )}
-      <button type="button" className="btn btn--ghost" onClick={onOpenLogs}>Abrir pasta de logs</button>
+      <Button variant="outline" type="button" onClick={onOpenLogs}>Abrir pasta de logs</Button>
     </section>
   );
 }

@@ -2,7 +2,12 @@
 import { useState, type FormEvent } from 'react';
 import { AI_PROVIDER_IDS, AI_PROVIDER_PRESETS, type AiProviderId } from '../../shared/aiProviders';
 import type { AiSettingsInput, AiSettingsPublic } from '../../shared/types';
-import { Alert } from './ui';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Alert } from './feedback';
 
 interface AiSettingsCardProps {
   settings: AiSettingsPublic;
@@ -11,7 +16,7 @@ interface AiSettingsCardProps {
   onSave: (input: AiSettingsInput) => void;
 }
 
-const STORAGE_TEXT = { cofre: 'Chave salva no cofre do sistema.', sessao: 'Chave só nesta sessão (o sistema não tem cofre seguro).' };
+const STORAGE_TEXT = { cofre: 'Chave salva no cofre do sistema.', sessao: 'Chave só nesta sessão (o sistema não tem cofre seguro).', ambiente: 'Usando a chave padrão do arquivo .env.' };
 
 function AiSettingsCard({ settings, saving, error, onSave }: AiSettingsCardProps) {
   const [providerId, setProviderId] = useState<AiProviderId>(settings.providerId);
@@ -26,28 +31,42 @@ function AiSettingsCard({ settings, saving, error, onSave }: AiSettingsCardProps
   };
 
   return (
-    <form className="card" onSubmit={submit} aria-label="Provedor de IA">
-      <h3 className="card__title">Provedor de IA</h3>
-      <label className="field">
-        <span>Provedor</span>
-        <select value={providerId} onChange={(e) => setProviderId(AI_PROVIDER_IDS.find((id) => id === e.target.value) ?? providerId)}>
-          {AI_PROVIDER_IDS.map((id) => <option key={id} value={id}>{AI_PROVIDER_PRESETS[id].label}</option>)}
-        </select>
-      </label>
-      <label className="field">
-        <span>Modelo</span>
-        <input value={model} placeholder={preset.defaultModel} onChange={(e) => setModel(e.target.value)} />
-      </label>
-      <label className="field">
-        <span>Chave de API</span>
-        <input type="password" autoComplete="off" value={apiKey} placeholder={settings.hasKey && providerId === settings.providerId ? '•••••• (salva)' : 'Cole a chave aqui'}
-          onChange={(e) => setApiKey(e.target.value)} />
-      </label>
-      <p className="muted">Gere a chave em <code>{preset.apiKeyUrl}</code></p>
-      {settings.keyStorage && <p className="muted">{STORAGE_TEXT[settings.keyStorage]}</p>}
-      {error && <Alert>{error}</Alert>}
-      <button type="submit" className="btn btn--ghost" disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</button>
-    </form>
+    <Card className="bg-background/40 shadow-none">
+      <form onSubmit={submit} aria-label="Provedor de IA" className="contents">
+        <CardHeader>
+          <CardTitle className="text-base">Provedor de IA</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="ai-provider">Provedor</Label>
+            <Select value={providerId} onValueChange={(value) => setProviderId(AI_PROVIDER_IDS.find((id) => id === value) ?? providerId)}>
+              <SelectTrigger id="ai-provider" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {AI_PROVIDER_IDS.map((id) => <SelectItem key={id} value={id}>{AI_PROVIDER_PRESETS[id].label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="ai-model">Modelo</Label>
+            <Input id="ai-model" value={model} placeholder={preset.defaultModel} onChange={(e) => setModel(e.target.value)} />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="ai-key">Chave de API</Label>
+            <Input id="ai-key" type="password" autoComplete="off" value={apiKey}
+              placeholder={settings.hasKey && providerId === settings.providerId ? '•••••• (salva)' : 'Cole a chave aqui'}
+              onChange={(e) => setApiKey(e.target.value)} />
+            <p className="text-xs text-muted-foreground">
+              Gere a chave em <code>{preset.apiKeyUrl}</code>
+              {settings.keyStorage && <> · {STORAGE_TEXT[settings.keyStorage]}</>}
+            </p>
+          </div>
+          {error && <Alert>{error}</Alert>}
+        </CardContent>
+        <CardFooter>
+          <Button variant="outline" type="submit" disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</Button>
+        </CardFooter>
+      </form>
+    </Card>
   );
 }
 

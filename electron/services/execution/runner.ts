@@ -1,7 +1,7 @@
 // Passo 5: executa o plano aprovado, um passo por vez: verificar → executar → verificar.
 // Para na primeira falha; o dev reexecuta ou pula. Estado e eventos ficam aqui, no main.
 import os from 'node:os';
-import { DONE_STATUSES, type EnvField, type ExecCommandResponse, type ExecEvent, type StepStatus } from '../../../shared/execution';
+import { DONE_STATUSES, MAX_DIAGNOSES_PER_STEP, type EnvField, type ExecCommandResponse, type ExecEvent, type StepStatus } from '../../../shared/execution';
 import type { ApprovedPlan, PlanStep } from '../../../shared/plan';
 import { appendJsonLine, timestampedName } from '../logs';
 import { getApprovedPlan } from '../plan';
@@ -20,6 +20,11 @@ let cancelCurrent: (() => void) | null = null;
 let confirmWaiter: Waiter<void> | null = null;
 let envWaiter: Waiter<Record<string, string>> | null = null;
 let logFile = '';
+// Para o diagnóstico da IA: saída e motivo da falha de cada passo, e quantos diagnósticos já foram feitos.
+const MAX_STEP_LINES = 200;
+let stepLines = new Map<string, string[]>();
+let failureMessages = new Map<string, string>();
+let diagnoses = new Map<string, number>();
 
 const CANCELLED = 'cancelled-by-user';
 
@@ -34,8 +39,17 @@ function emit(event: ExecEvent): void {
   }
 }
 
+function rememberLine(stepId: string, line: string): void {
+  const lines = stepLines.get(stepId) ?? [];
+  lines.push(line);
+  stepLines.set(stepId, lines.slice(-MAX_STEP_LINES));
+}
+
 function setStatus(stepId: string, status: StepStatus, message?: string): void {
   statuses.set(stepId, status);
+  if (status === 'failed') {
+    failureMessages.set(stepId, message ?? '');
+  }
   emit({ type: 'status', stepId, status, message });
 }
 
@@ -45,7 +59,10 @@ function contextFor(step: PlanStep, projectPath: string): ExecContext {
   return {
     projectPath,
     home: os.homedir(),
-    output: (line) => emit({ type: 'output', stepId: step.id, line }),
+    output: (line) => {
+      rememberLine(step.id, line);
+      emit({ type: 'output', stepId: step.id, line });
+    },
     trackCancel: (cancel) => { cancelCurrent = cancel; },
     notifySudo: (command) => emit({ type: 'sudo-notice', stepId: step.id, command }),
     requestConfirm: (instruction) => new Promise<void>((resolve, reject) => {
@@ -65,6 +82,7 @@ async function runStep(step: PlanStep, projectPath: string): Promise<boolean> {
   const handler = ACTION_HANDLERS[step.action];
   const ctx = contextFor(step, projectPath);
   appendJsonLine(logFile, { stepId: step.id, action: step.action, params: step.params });
+  stepLines.delete(step.id);
   if (handler.check && handler.preCheck !== false) {
     setStatus(step.id, 'checking');
     if (await handler.check(step, ctx)) {
@@ -128,6 +146,9 @@ export function startExecution(planId: string): ExecCommandResponse {
   }
   plan = approved;
   statuses = new Map(enabledSteps().map((s) => [s.id, 'pending']));
+  stepLines = new Map();
+  failureMessages = new Map();
+  diagnoses = new Map();
   logFile = timestampedName(`exec-${plan.kind}`, 'jsonl');
   void runFrom(0);
   return { ok: true };
@@ -139,6 +160,44 @@ export function retryStep(stepId: string): ExecCommandResponse {
     return running ? busy() : { ok: false, message: 'Só é possível reexecutar o passo que falhou.' };
   }
   void runFrom(index);
+  return { ok: true };
+}
+
+export interface StepFailure { step: PlanStep; message: string; lines: string[]; diagnosesUsed: number }
+
+// O que a IA precisa saber de um passo que falhou: o passo, o motivo e a saída dele.
+export function getStepFailure(stepId: string): StepFailure | null {
+  const step = enabledSteps().find((s) => s.id === stepId);
+  if (!step || statuses.get(stepId) !== 'failed') {
+    return null;
+  }
+  return {
+    step, message: failureMessages.get(stepId) ?? '', lines: stepLines.get(stepId) ?? [],
+    diagnosesUsed: diagnoses.get(stepId) ?? 0,
+  };
+}
+
+export const hasDiagnosesLeft = (failure: StepFailure) => failure.diagnosesUsed < MAX_DIAGNOSES_PER_STEP;
+
+export function countDiagnosis(stepId: string): void {
+  diagnoses.set(stepId, (diagnoses.get(stepId) ?? 0) + 1);
+}
+
+// Aplica a correção da IA: os passos entram antes do que falhou e a execução continua dali,
+// reexecutando o passo que falhou ao fim (spec 04, DD-11).
+export function applyStepFix(failedStepId: string, fixSteps: PlanStep[]): ExecCommandResponse {
+  if (running) {
+    return busy();
+  }
+  const index = plan?.steps.findIndex((s) => s.id === failedStepId) ?? -1;
+  if (!plan || index < 0 || statuses.get(failedStepId) !== 'failed') {
+    return { ok: false, message: 'Só é possível corrigir o passo que falhou.' };
+  }
+  plan = { ...plan, steps: [...plan.steps.slice(0, index), ...fixSteps, ...plan.steps.slice(index)] };
+  const enabledFix = fixSteps.filter((s) => s.enabled);
+  enabledFix.forEach((s) => statuses.set(s.id, 'pending'));
+  emit({ type: 'steps-added', planId: plan.id, beforeStepId: failedStepId, steps: enabledFix });
+  void runFrom(indexOf(enabledFix[0]?.id ?? failedStepId));
   return { ok: true };
 }
 

@@ -23,7 +23,7 @@ export interface AiSettingsPublic {
   providerId: AiProviderId;
   model: string;                     // vazio = modelo padrão do preset
   hasKey: boolean;
-  keyStorage: 'cofre' | 'sessao' | null;
+  keyStorage: 'cofre' | 'sessao' | 'ambiente' | null;
 }
 
 export interface AiSettingsInput {
@@ -62,6 +62,9 @@ export interface DevSetupApi {
     confirm: (stepId: string) => Promise<ExecCommandResponse>;
     submitEnv: (stepId: string, values: Record<string, string>) => Promise<ExecCommandResponse>;
     cancel: () => Promise<ExecCommandResponse>;
+    fixPreview: (stepId: string) => Promise<PreviewResponse>;
+    fixGenerate: (stepId: string) => Promise<PlanResponse>;
+    fixApply: (planId: string, enabledStepIds: string[]) => Promise<ExecCommandResponse>;
     onEvent: (listener: (event: ExecEvent) => void) => Unsubscribe;
   };
   run: {

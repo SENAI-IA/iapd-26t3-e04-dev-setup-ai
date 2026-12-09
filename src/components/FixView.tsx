@@ -7,7 +7,8 @@ import ExecutionView from './ExecutionView';
 import FinalReport, { type ReportData } from './FinalReport';
 import PlanReview from './PlanReview';
 import RunView from './RunView';
-import { Alert } from './ui';
+import { Alert } from './feedback';
+import { Button } from '@/components/ui/button';
 
 interface FixViewProps {
   run: ReturnType<typeof useAppRun>;
@@ -24,10 +25,10 @@ function FixRequest({ fix }: { fix: FixViewProps['fix'] }) {
       {plan.error && <Alert>{plan.error}</Alert>}
       {plan.preview && <ConsentDialog preview={plan.preview} onConfirm={plan.confirmConsent} onCancel={plan.cancelConsent} />}
       <div className="step-content__actions">
-        <button type="button" className="btn btn--primary" onClick={plan.requestGenerate} disabled={plan.busy || !fix.status?.canFix}>
+        <Button type="button" onClick={plan.requestGenerate} disabled={plan.busy || !fix.status?.canFix}>
           {plan.busy ? 'Analisando o log…' : 'Pedir correção à IA'}
-        </button>
-        <button type="button" className="btn btn--ghost" onClick={fix.decline}>Encerrar sem corrigir</button>
+        </Button>
+        <Button variant="outline" type="button" onClick={fix.decline}>Encerrar sem corrigir</Button>
       </div>
     </>
   );
@@ -50,7 +51,7 @@ function FixView({ run, fix, report, onOpenLogs }: FixViewProps) {
         <PlanReview plan={plan.plan} approved={plan.approved} dependencyWarnings={plan.warnings} busy={plan.busy}
           onToggle={plan.toggleStep} onApprove={fix.approve} />
       )}
-      {plan.approved && !fix.fixApplied && <ExecutionView plan={plan.approved} execution={fix.execution} onOpenLogs={onOpenLogs} />}
+      {plan.approved && !fix.fixApplied && <ExecutionView execution={fix.execution} onOpenLogs={onOpenLogs} />}
       {fix.fixApplied && <RunView run={run} label="Rodar de novo" />}
     </div>
   );

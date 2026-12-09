@@ -21,6 +21,9 @@ export const IPC = {
   EXEC_SUBMIT_ENV: 'exec:submit-env',
   EXEC_CANCEL: 'exec:cancel',
   EXEC_EVENT: 'exec:event',
+  EXEC_FIX_PREVIEW: 'exec:fix-preview',
+  EXEC_FIX_GENERATE: 'exec:fix-generate',
+  EXEC_FIX_APPLY: 'exec:fix-apply',
 
   RUN_START: 'run:start',
   RUN_START_TERMINAL: 'run:start-terminal',

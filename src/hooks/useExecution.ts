@@ -1,12 +1,22 @@
 // Estado do passo 5: status de cada passo, saída em tempo real e pedidos ao dev (formulário, confirmação).
-import { useEffect, useState } from 'react';
-import type { EnvField, ExecEvent, ExecutionSummary, StepStatus } from '../../shared/execution';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { DONE_STATUSES, type EnvField, type ExecEvent, type ExecutionSummary, type StepStatus } from '../../shared/execution';
 import type { ApprovedPlan } from '../../shared/plan';
+import { withInsertedSteps, type InsertedSteps } from '../../shared/stepList';
 import { executionService } from '../services/setupServices';
+import { useStepDiagnosis } from './useStepDiagnosis';
 
 const MAX_OUTPUT_LINES = 500;
 
 export interface StepState { status: StepStatus; message?: string }
+
+// Falhas seguidas por passo: conta cada falha e zera quando o passo termina bem ou é pulado.
+function updateFailures(current: Record<string, number>, stepId: string, status: StepStatus): Record<string, number> {
+  if (status === 'failed') {
+    return { ...current, [stepId]: (current[stepId] ?? 0) + 1 };
+  }
+  return DONE_STATUSES.includes(status) ? Object.fromEntries(Object.entries(current).filter(([id]) => id !== stepId)) : current;
+}
 
 export function useExecution(plan: ApprovedPlan | null) {
   const [steps, setSteps] = useState<Record<string, StepState>>({});
@@ -16,6 +26,19 @@ export function useExecution(plan: ApprovedPlan | null) {
   const [sudoNotice, setSudoNotice] = useState<string | null>(null);
   const [summary, setSummary] = useState<ExecutionSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [inserted, setInserted] = useState<InsertedSteps[]>([]);
+  const [failures, setFailures] = useState<Record<string, number>>({});
+  const diagnosis = useStepDiagnosis();
+  // Ids dos passos de correção da IA. É ref porque o evento 'steps-added' e os status desses passos
+  // chegam em sequência: o filtro precisa enxergar os ids antes de o React renderizar de novo.
+  const insertedIds = useRef(new Set<string>());
+
+  // Plano novo (ou outro): descarta correções e contagem de falhas do plano anterior.
+  useEffect(() => {
+    insertedIds.current.clear();
+    setInserted([]);
+    setFailures({});
+  }, [plan?.id]);
 
   // Assina os eventos do executor no main (mundo externo); cancela ao desmontar.
   // Só aceita eventos dos passos deste plano: setup (passo 5) e correção (passo 7) usam hooks separados.
@@ -26,11 +49,19 @@ export function useExecution(plan: ApprovedPlan | null) {
       }
       return;
     }
-    if (!plan?.steps.some((s) => s.id === event.stepId)) {
+    if (event.type === 'steps-added') {
+      if (event.planId === plan?.id) {
+        event.steps.forEach((s) => insertedIds.current.add(s.id));
+        setInserted((current) => [...current, { beforeStepId: event.beforeStepId, steps: event.steps }]);
+      }
+      return;
+    }
+    if (!plan?.steps.some((s) => s.id === event.stepId) && !insertedIds.current.has(event.stepId)) {
       return;
     }
     if (event.type === 'status') {
       setSteps((current) => ({ ...current, [event.stepId]: { status: event.status, message: event.message } }));
+      setFailures((current) => updateFailures(current, event.stepId, event.status));
       if (event.status !== 'waiting-user') {
         setEnvRequest(null);
         setConfirmRequest(null);
@@ -56,6 +87,9 @@ export function useExecution(plan: ApprovedPlan | null) {
       return;
     }
     setSteps({});
+    setFailures({});
+    setInserted([]);
+    insertedIds.current.clear();
     setOutput([]);
     setSummary(null);
     setSudoNotice(null);
@@ -69,12 +103,14 @@ export function useExecution(plan: ApprovedPlan | null) {
     }
   };
 
+  // Passos marcados do plano, com as correções da IA inseridas antes do passo que falhou.
+  const stepList = useMemo(() => (plan ? withInsertedSteps(plan.steps, inserted).filter((s) => s.enabled) : []), [plan, inserted]);
   const isRunning = Object.values(steps).some((s) => ['checking', 'running', 'waiting-user'].includes(s.status));
   // Resumo vale só para o plano atual: aprovar outro plano zera o progresso.
   const currentSummary = summary && plan && summary.planId === plan.id ? summary : null;
 
   return {
-    steps, output, envRequest, confirmRequest, sudoNotice, summary: currentSummary, error, isRunning,
+    steps, stepList, failures, diagnosis, output, envRequest, confirmRequest, sudoNotice, summary: currentSummary, error, isRunning,
     start,
     retry: (stepId: string) => void handle(executionService.retry(stepId)),
     skip: (stepId: string) => void handle(executionService.skip(stepId)),

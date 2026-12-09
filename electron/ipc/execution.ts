@@ -1,13 +1,14 @@
-// Handlers IPC dos passos 5 (execução do plano) e 6 (rodar a aplicação), mais a pasta de logs.
+// Handlers IPC dos passos 5 (execução do plano e diagnóstico de passo que falhou) e 6 (rodar a aplicação), mais a pasta de logs.
 // Os eventos do main vão para a janela que pediu a ação.
 import { ipcMain, type WebContents } from 'electron';
 import { IPC } from '../../shared/ipc';
 import {
   cancelExecution, confirmManual, retryStep, setExecEventSink, skipStep, startExecution, submitEnv,
 } from '../services/execution/runner';
+import { applyGeneratedStepFix, generateStepFix, previewStepFix } from '../services/fix/stepFix';
 import { openLogsFolder } from '../services/logs';
 import { openAppUrl, setRunEventSink, startRun, startRunInTerminal, stopTerminalRun } from '../services/run';
-import { invalidInput, isId, isStringRecord } from './inputValidation';
+import { invalidInput, isId, isIdList, isStringRecord } from './inputValidation';
 
 function bindSinks(sender: WebContents): void {
   setExecEventSink((event) => !sender.isDestroyed() && sender.send(IPC.EXEC_EVENT, event));
@@ -25,6 +26,10 @@ export function registerExecutionHandlers(): void {
   ipcMain.handle(IPC.EXEC_SUBMIT_ENV, (_e, stepId: unknown, values: unknown) =>
     isId(stepId) && isStringRecord(values) ? submitEnv(stepId, values) : invalidInput);
   ipcMain.handle(IPC.EXEC_CANCEL, () => cancelExecution());
+  ipcMain.handle(IPC.EXEC_FIX_PREVIEW, (_e, stepId: unknown) => (isId(stepId) ? previewStepFix(stepId) : invalidInput));
+  ipcMain.handle(IPC.EXEC_FIX_GENERATE, (_e, stepId: unknown) => (isId(stepId) ? generateStepFix(stepId) : invalidInput));
+  ipcMain.handle(IPC.EXEC_FIX_APPLY, (_e, planId: unknown, stepIds: unknown) =>
+    isId(planId) && isIdList(stepIds) ? applyGeneratedStepFix(planId, stepIds) : invalidInput);
 
   ipcMain.handle(IPC.RUN_START, (event) => {
     bindSinks(event.sender);

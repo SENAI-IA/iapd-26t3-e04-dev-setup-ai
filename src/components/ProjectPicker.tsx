@@ -1,5 +1,9 @@
 // Seletor de projeto Java: botão, resultado da seleção e mensagem de erro.
+import { CircleCheck, Folder, FolderOpen, TriangleAlert } from 'lucide-react';
 import type { SelectedProject } from '../../shared/types';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Alert } from './feedback';
 
 interface ProjectPickerProps {
   project: SelectedProject | null;
@@ -10,39 +14,32 @@ interface ProjectPickerProps {
 
 function ProjectPicker({ project, selecting, error, onSelect }: ProjectPickerProps) {
   return (
-    <div className="project-picker">
-      <button
-        type="button"
-        className="btn btn--ghost project-picker__btn"
-        onClick={onSelect}
-        disabled={selecting}
-      >
+    <div className="flex flex-col items-start gap-4">
+      <Button type="button" variant={project ? 'outline' : 'default'} onClick={onSelect} disabled={selecting}>
+        <FolderOpen />
         {selecting ? 'Abrindo…' : project ? 'Trocar pasta' : 'Selecionar pasta do projeto'}
-      </button>
+      </Button>
 
-      {error && (
-        <p className="project-picker__error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <Alert>{error}</Alert>}
       {project && (
-        <div className="project-picker__result">
-          <div className="project-picker__name">
-            <span className="project-picker__folder" aria-hidden="true">
-              📁
-            </span>
+        <div className="flex w-full flex-col gap-3 rounded-lg border bg-background/40 p-4">
+          <div className="flex items-center gap-2 font-medium">
+            <Folder className="size-4 text-muted-foreground" aria-hidden="true" />
             {project.name}
           </div>
-          <code className="project-picker__path">{project.path}</code>
-          <span
-            className={`project-picker__badge project-picker__badge--${
-              project.isMaven ? 'ok' : 'warn'
-            }`}
-          >
-            {project.isMaven
-              ? '✓ Projeto Maven (pom.xml encontrado)'
-              : '⚠ pom.xml não encontrado nesta pasta. Escolha a pasta raiz de um projeto Maven para continuar.'}
-          </span>
+          <code className="rounded-md bg-muted px-3 py-2 font-mono text-xs break-all text-muted-foreground">
+            {project.path}
+          </code>
+          {project.isMaven ? (
+            <Badge variant="outline" className="gap-1.5 self-start border-success/40 text-success">
+              <CircleCheck /> Projeto Maven (pom.xml encontrado)
+            </Badge>
+          ) : (
+            <p className="flex items-start gap-2 text-sm text-warning">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              pom.xml não encontrado nesta pasta. Escolha a pasta raiz de um projeto Maven para continuar.
+            </p>
+          )}
         </div>
       )}
     </div>

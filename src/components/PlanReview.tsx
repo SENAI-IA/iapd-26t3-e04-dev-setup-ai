@@ -1,6 +1,8 @@
 // Revisão do plano (passo 4 e correção do passo 7): passos com checkbox, sudo, risco, avisos.
 import type { ApprovedPlan, GeneratedPlan } from '../../shared/plan';
-import { Alert } from './ui';
+import { Alert } from './feedback';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 interface PlanReviewProps {
   plan: GeneratedPlan;
@@ -25,8 +27,8 @@ function PlanReview({ plan, approved, dependencyWarnings, busy, onToggle, onAppr
               <input type="checkbox" checked={step.enabled} disabled={isApproved} onChange={() => onToggle(step.id)} />
               <span className="plan__title">{step.title}</span>
             </label>
-            <span className={`tag tag--${step.risk}`}>risco {step.risk}</span>
-            {step.requiresSudo && <span className="tag tag--sudo" title="Pede a senha do sistema pela janela do próprio Linux">sudo</span>}
+            <Badge variant="outline" className={step.risk === 'baixo' ? undefined : 'border-warning/50 text-warning'}>risco {step.risk}</Badge>
+            {step.requiresSudo && <Badge variant="outline" className="border-warning/50 text-warning" title="Pede a senha do sistema pela janela do próprio Linux">sudo</Badge>}
             <p className="plan__reason">{step.reason}</p>
             <p className="muted">Verificação: {step.verification}</p>
             {dependencyWarnings[step.id] && <Alert tone="warn">{dependencyWarnings[step.id]}</Alert>}
@@ -41,10 +43,10 @@ function PlanReview({ plan, approved, dependencyWarnings, busy, onToggle, onAppr
       )}
       {plan.warnings.map((warning) => <Alert key={warning} tone="warn">{warning}</Alert>)}
       <div className="step-content__actions">
-        {onRegenerate && <button type="button" className="btn btn--ghost" onClick={onRegenerate} disabled={busy}>Gerar de novo</button>}
-        <button type="button" className="btn btn--primary" onClick={onApprove} disabled={isApproved || busy}>
+        {onRegenerate && <Button variant="outline" type="button" onClick={onRegenerate} disabled={busy}>Gerar de novo</Button>}
+        <Button type="button" onClick={onApprove} disabled={isApproved || busy}>
           {isApproved ? 'Plano aprovado' : 'Aprovar plano'}
-        </button>
+        </Button>
       </div>
     </div>
   );

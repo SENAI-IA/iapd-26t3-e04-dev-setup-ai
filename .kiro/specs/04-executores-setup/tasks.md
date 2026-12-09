@@ -25,6 +25,8 @@ Base: `requirements.md` + `design.md`. Pré-requisito: specs 07, 02 e 03 impleme
 - [x] **T9 — `mcpClient.ts`** (após decidir DD-7) e **`ide.createRunConfig`** nos dois `kind`;
   validar a questão do application server (DD-8). _Req 6.2, 6.3_
 - [x] **T10 — `maven.build`, `manual`, `ide.setProjectJdk`**. _Req 6.1_
+- [x] **T10b — `maven.installSettings`**: o README do sgn3 manda copiar `docker/settings.xml` para `~/.m2`
+  (mirror do Nexus). Backup do arquivo atual antes de sobrescrever. [A VALIDAR]: executar numa máquina sem `~/.m2/settings.xml`.
 
 ## Fase 3 — Renderer
 
@@ -33,6 +35,10 @@ Base: `requirements.md` + `design.md`. Pré-requisito: specs 07, 02 e 03 impleme
 - [x] **T12 — `ExecutionView.tsx`, `EnvForm.tsx`** e a faixa de aviso de sudo, sobre os
   tokens de `theme.css`. _Req 1.4, 3.2, 4.2, 5.1–5.3_
 - [x] **T13 — Regra `instalacao` em `stepRules.ts`** (DD-10) e conteúdo no mapa de passos. _Req 9_
+
+- [x] **T13b — Diagnóstico da IA para passo que falhou** (DD-11): `fix/fixRequest.ts`, `fix/stepFix.ts`,
+  `applyStepFix` no runner, evento `steps-added`, `useStepDiagnosis` e `StepDiagnosisView`.
+  [A VALIDAR]: com chave real, no erro de certificado do Nexus.
 
 ## Fase 4 — Fechamento
 

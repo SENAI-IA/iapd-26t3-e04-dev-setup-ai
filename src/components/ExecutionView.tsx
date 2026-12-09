@@ -1,14 +1,15 @@
 // Execução do plano: status por passo, saída em tempo real e ações conforme o estado.
 import type { StepStatus } from '../../shared/execution';
-import type { ApprovedPlan } from '../../shared/plan';
 import type { useExecution } from '../hooks/useExecution';
 import EnvForm from './EnvForm';
-import { Alert, LogPanel } from './ui';
+import StepDiagnosisView from './StepDiagnosisView';
+import { Alert, LogPanel } from './feedback';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 type Execution = ReturnType<typeof useExecution>;
 
 interface ExecutionViewProps {
-  plan: ApprovedPlan;
   execution: Execution;
   onOpenLogs: () => void;
 }
@@ -18,8 +19,8 @@ const STATUS_LABEL: Record<StepStatus, string> = {
   'already-ok': '✓ já estava ok', failed: '✗ falhou', skipped: '↷ pulado', 'waiting-user': '⏸ aguardando você',
 };
 
-function ExecutionView({ plan, execution, onOpenLogs }: ExecutionViewProps) {
-  const steps = plan.steps.filter((s) => s.enabled);
+function ExecutionView({ execution, onOpenLogs }: ExecutionViewProps) {
+  const steps = execution.stepList;
   const failed = steps.find((s) => execution.steps[s.id]?.status === 'failed');
   const started = Object.keys(execution.steps).length > 0;
   const confirm = execution.confirmRequest;
@@ -33,7 +34,7 @@ function ExecutionView({ plan, execution, onOpenLogs }: ExecutionViewProps) {
             <li key={step.id} className={`exec__step exec__step--${state?.status ?? 'pending'}`}>
               <span className="exec__status">{STATUS_LABEL[state?.status ?? 'pending']}</span>
               <span>{step.title}</span>
-              {step.requiresSudo && <span className="tag tag--sudo">sudo</span>}
+              {step.requiresSudo && <Badge variant="outline" className="border-warning/50 text-warning">sudo</Badge>}
               {state?.message && <span className="muted exec__message">{state.message}</span>}
             </li>
           );
@@ -45,25 +46,28 @@ function ExecutionView({ plan, execution, onOpenLogs }: ExecutionViewProps) {
       {confirm && (
         <div className="notice">
           <p className="notice__text">{confirm.instruction}</p>
-          <button type="button" className="btn btn--primary" onClick={() => execution.confirm(confirm.stepId)}>Feito</button>
+          <Button type="button" onClick={() => execution.confirm(confirm.stepId)}>Feito</Button>
         </div>
       )}
       {execution.envRequest && <EnvForm fields={execution.envRequest.fields} onSubmit={execution.submitEnv} />}
       <LogPanel lines={execution.output} label="Saída da instalação" />
       {execution.error && <Alert>{execution.error}</Alert>}
+      {failed && !execution.isRunning && (
+        <StepDiagnosisView failed={failed} failures={execution.failures[failed.id] ?? 0} diagnosis={execution.diagnosis} />
+      )}
       {execution.summary && <Alert tone={execution.summary.allDone ? 'info' : 'warn'}>
         {execution.summary.allDone ? 'Todos os passos marcados terminaram.' : 'A execução parou antes do fim.'}
       </Alert>}
       <div className="step-content__actions">
-        {!started && <button type="button" className="btn btn--primary" onClick={execution.start}>Iniciar instalação</button>}
-        {execution.isRunning && <button type="button" className="btn btn--ghost" onClick={execution.cancel}>Cancelar</button>}
+        {!started && <Button type="button" onClick={execution.start}>Iniciar instalação</Button>}
+        {execution.isRunning && <Button variant="outline" type="button" onClick={execution.cancel}>Cancelar</Button>}
         {failed && !execution.isRunning && (
           <>
-            <button type="button" className="btn btn--primary" onClick={() => execution.retry(failed.id)}>Reexecutar este passo</button>
-            <button type="button" className="btn btn--ghost" onClick={() => execution.skip(failed.id)}>Pular este passo</button>
+            <Button type="button" onClick={() => execution.retry(failed.id)}>Reexecutar este passo</Button>
+            <Button variant="outline" type="button" onClick={() => execution.skip(failed.id)}>Pular este passo</Button>
           </>
         )}
-        <button type="button" className="btn btn--ghost" onClick={onOpenLogs}>Abrir pasta de logs</button>
+        <Button variant="outline" type="button" onClick={onOpenLogs}>Abrir pasta de logs</Button>
       </div>
     </div>
   );

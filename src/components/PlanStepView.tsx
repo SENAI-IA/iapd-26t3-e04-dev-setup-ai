@@ -3,7 +3,8 @@ import type { useAiSettings, usePlan } from '../hooks/usePlan';
 import AiSettingsCard from './AiSettingsCard';
 import ConsentDialog from './ConsentDialog';
 import PlanReview from './PlanReview';
-import { Alert } from './ui';
+import { Alert } from './feedback';
+import { Button } from '@/components/ui/button';
 
 interface PlanStepViewProps {
   ai: ReturnType<typeof useAiSettings>;
@@ -16,9 +17,9 @@ function PlanStepView({ ai, plan }: PlanStepViewProps) {
       {ai.settings ? <AiSettingsCard settings={ai.settings} saving={ai.saving} error={ai.error} onSave={ai.save} /> : ai.error && <Alert>{ai.error}</Alert>}
       {!plan.plan && (
         <div className="step-content__actions">
-          <button type="button" className="btn btn--primary" onClick={plan.requestGenerate} disabled={plan.busy || !ai.settings?.hasKey}>
+          <Button type="button" onClick={plan.requestGenerate} disabled={plan.busy || !ai.settings?.hasKey}>
             {plan.busy ? 'Gerando plano…' : 'Gerar plano'}
-          </button>
+          </Button>
         </div>
       )}
       {plan.error && <Alert>{plan.error}</Alert>}

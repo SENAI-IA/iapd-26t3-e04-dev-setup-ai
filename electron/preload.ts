@@ -43,6 +43,9 @@ const api: DevSetupApi = {
     confirm: (stepId) => ipcRenderer.invoke(IPC.EXEC_CONFIRM, stepId),
     submitEnv: (stepId, values) => ipcRenderer.invoke(IPC.EXEC_SUBMIT_ENV, stepId, values),
     cancel: () => ipcRenderer.invoke(IPC.EXEC_CANCEL),
+    fixPreview: (stepId) => ipcRenderer.invoke(IPC.EXEC_FIX_PREVIEW, stepId),
+    fixGenerate: (stepId) => ipcRenderer.invoke(IPC.EXEC_FIX_GENERATE, stepId),
+    fixApply: (planId, enabledStepIds) => ipcRenderer.invoke(IPC.EXEC_FIX_APPLY, planId, enabledStepIds),
     onEvent: (listener) => subscribe<ExecEvent>(IPC.EXEC_EVENT, listener),
   },
   run: {

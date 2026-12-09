@@ -1,6 +1,7 @@
 // Passo 6: rodar no IntelliJ, acompanhar o log e mostrar "no ar" ou o motivo da falha.
 import type { useAppRun } from '../hooks/useAppRun';
-import { Alert, LogPanel } from './ui';
+import { Alert, LogPanel } from './feedback';
+import { Button } from '@/components/ui/button';
 
 interface RunViewProps {
   run: ReturnType<typeof useAppRun>;
@@ -36,7 +37,7 @@ function RunView({ run, label = 'Rodar no IntelliJ' }: RunViewProps) {
         <div className="notice notice--ok">
           <p className="notice__title">✓ Aplicação no ar{outcome.viaTerminal ? ' (pelo terminal, fora da IDE)' : ''}</p>
           <code>{outcome.url}</code>
-          <button type="button" className="btn btn--primary btn--small" onClick={() => run.openUrl(outcome.url)}>Abrir no navegador</button>
+          <Button size="sm" type="button" onClick={() => run.openUrl(outcome.url)}>Abrir no navegador</Button>
         </div>
       )}
       {outcome && !outcome.ok && (
@@ -47,14 +48,14 @@ function RunView({ run, label = 'Rodar no IntelliJ' }: RunViewProps) {
       )}
       {run.error && <Alert>{run.error}</Alert>}
       <div className="step-content__actions">
-        <button type="button" className="btn btn--primary" onClick={run.start} disabled={busy}>
+        <Button type="button" onClick={run.start} disabled={busy}>
           {run.runs > 0 ? 'Rodar de novo' : label}
-        </button>
+        </Button>
         {outcome && !outcome.ok && outcome.canUseTerminal && (
-          <button type="button" className="btn btn--ghost" onClick={run.startTerminal} disabled={busy}>Rodar pelo terminal</button>
+          <Button variant="outline" type="button" onClick={run.startTerminal} disabled={busy}>Rodar pelo terminal</Button>
         )}
         {outcome?.ok && outcome.viaTerminal && (
-          <button type="button" className="btn btn--ghost" onClick={run.stopTerminal}>Parar</button>
+          <Button variant="outline" type="button" onClick={run.stopTerminal}>Parar</Button>
         )}
       </div>
     </div>

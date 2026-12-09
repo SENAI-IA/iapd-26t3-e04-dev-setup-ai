@@ -1,6 +1,10 @@
 // Formulário do .env: campos das chaves do plano; segredos em campo de senha.
 import { useState, type FormEvent } from 'react';
 import type { EnvField } from '../../shared/execution';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 interface EnvFormProps {
   fields: EnvField[];
@@ -17,27 +21,42 @@ function EnvForm({ fields, onSubmit }: EnvFormProps) {
     onSubmit(values);
   };
 
+  // Sem botão de cancelar: a instalação espera estes valores, então o diálogo só fecha ao gravar.
+  const keepOpen = (event: Event) => event.preventDefault();
+
   return (
-    <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="env-title">
-      <form className="dialog__box" onSubmit={submit}>
-        <h3 id="env-title" className="card__title">Valores do .env do projeto</h3>
-        <p className="muted">Os valores ficam só no arquivo .env do projeto (permissão 600) e nunca vão para a IA.</p>
-        {fields.map((field) => (
-          <label key={field.key} className="field">
-            <span>{field.key}</span>
-            <input
-              type={field.secret ? 'password' : 'text'}
-              autoComplete="off"
-              value={values[field.key] ?? ''}
-              onChange={(e) => setValues((current) => ({ ...current, [field.key]: e.target.value }))}
-            />
-          </label>
-        ))}
-        <div className="step-content__actions">
-          <button type="submit" className="btn btn--primary">Gravar .env</button>
-        </div>
-      </form>
-    </div>
+    <Dialog open>
+      <DialogContent
+        showCloseButton={false}
+        onEscapeKeyDown={keepOpen}
+        onInteractOutside={keepOpen}
+        className="max-h-[85vh] overflow-auto sm:max-w-xl"
+      >
+        <form className="grid gap-4" onSubmit={submit}>
+          <DialogHeader>
+            <DialogTitle>Valores do .env do projeto</DialogTitle>
+            <DialogDescription>
+              Os valores ficam só no arquivo .env do projeto (permissão 600) e nunca vão para a IA.
+            </DialogDescription>
+          </DialogHeader>
+          {fields.map((field) => (
+            <div key={field.key} className="grid gap-2">
+              <Label htmlFor={`env-${field.key}`}>{field.key}</Label>
+              <Input
+                id={`env-${field.key}`}
+                type={field.secret ? 'password' : 'text'}
+                autoComplete="off"
+                value={values[field.key] ?? ''}
+                onChange={(e) => setValues((current) => ({ ...current, [field.key]: e.target.value }))}
+              />
+            </div>
+          ))}
+          <DialogFooter>
+            <Button type="submit">Gravar .env</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

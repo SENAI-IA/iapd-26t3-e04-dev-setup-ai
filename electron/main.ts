@@ -6,6 +6,13 @@ import { registerMachineHandlers } from './ipc/machine';
 import { registerPlanHandlers } from './ipc/plan';
 import { registerExecutionHandlers } from './ipc/execution';
 
+// Carrega o .env da raiz (chave padrão de IA). Sem o arquivo, o app segue e pede a chave na tela.
+try {
+  process.loadEnvFile();
+} catch {
+  // .env é opcional.
+}
+
 registerProjectHandlers();
 registerMachineHandlers();
 registerPlanHandlers();

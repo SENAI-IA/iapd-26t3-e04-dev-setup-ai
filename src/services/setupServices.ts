@@ -38,6 +38,9 @@ export const executionService = {
   confirm: (stepId: string) => callBridge(() => bridge().exec.confirm(stepId)),
   submitEnv: (stepId: string, values: Record<string, string>) => callBridge(() => bridge().exec.submitEnv(stepId, values)),
   cancel: () => callBridge(() => bridge().exec.cancel()),
+  fixPreview: (stepId: string): Promise<PreviewResponse | BridgeFailure> => callBridge(() => bridge().exec.fixPreview(stepId)),
+  fixGenerate: (stepId: string): Promise<PlanResponse | BridgeFailure> => callBridge(() => bridge().exec.fixGenerate(stepId)),
+  fixApply: (planId: string, stepIds: string[]) => callBridge(() => bridge().exec.fixApply(planId, stepIds)),
   onEvent: (listener: (event: ExecEvent) => void): Unsubscribe => bridge().exec.onEvent(listener),
 };
 

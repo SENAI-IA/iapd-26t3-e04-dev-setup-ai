@@ -62,6 +62,7 @@ export interface ActionHandler {
 | `wildfly.download` | `fetch` do `.tar.gz` e do `.sha1` (DD-5), `tar -xzf` em `~/dev/server/` | manifesto do WildFly (mesma leitura da spec 02) com a versão |
 | `env.createFromExample` | evento `need-env` → formulário → grava `.env` (DD-6) | `.env` tem as chaves e `.gitignore` contém `.env` |
 | `env.updateValues` | evento `need-env` com os campos vazios → substitui só essas chaves no `.env` | valores gravados |
+| `maven.installSettings` | copia `<projeto>/docker/settings.xml` para `~/.m2/settings.xml`; se o destino existe, grava antes `settings.xml.bak-<data>`; mostra no log os `<url>` do arquivo; rejeita link simbólico | conteúdo de `~/.m2/settings.xml` igual ao da origem (sem espaços) |
 | `maven.build` | `./mvnw -B -DskipTests package` ou `mvn ...`, cwd = projeto, timeout 15 min | código de saída 0 |
 | `ide.setProjectJdk` | evento `need-confirm` com a instrução (spec 03, DD-13) | dev clicou "Feito" |
 | `ide.createRunConfig` | MCP `create_new_file` em `.run/<nome>.run.xml` (DD-7) | MCP `get_run_configurations` lista o nome |
@@ -96,6 +97,22 @@ que faltam, grava com `fs.writeFile(..., { mode: 0o600 })` e confere o `.gitigno
 renderer depois de enviados. O valor inicial de `DATABASE_URL` é
 `ProjectLocalDefaults.databaseUrl` (spec 03, DD-15), mandado ao renderer só no evento
 `need-env` como `defaultValue`.
+
+**DD-11 — Diagnóstico da IA para um passo que falhou.** Reexecutar não resolve erro de ambiente
+(certificado, mirror, permissão). A partir da 3ª falha seguida do mesmo passo
+(`FAILURES_BEFORE_DIAGNOSIS`), a tela oferece **Diagnosticar com IA**:
+
+1. O main guarda a saída (últimas 200 linhas, já mascaradas) e o motivo de cada passo que falhou.
+   `fix/stepFix.ts` envia isso à IA pelo mesmo pipeline da correção do passo 7 (`fix/fixRequest.ts`):
+   mesmo catálogo, mesmo validador, consentimento com os dados exatos, a cada diagnóstico.
+2. A resposta traz `diagnosis` (causa em até 3 frases) e passos do catálogo. Sem ação segura
+   (certificado do servidor, VPN, rede), vem um passo `manual` com a instrução. Se bastar tentar
+   de novo, vem sem passos e o diagnóstico explica.
+3. O dev revisa e aplica. O runner insere os passos **antes** do que falhou, emite `steps-added`
+   (antes de qualquer status deles, para a tela reconhecer os ids) e continua dali. Passo manual
+   espera **Feito**; depois o passo que falhou reexecuta sozinho.
+4. Limite de `MAX_DIAGNOSES_PER_STEP` (2) por passo, separado do `MAX_FIX_ATTEMPTS` do passo 7.
+   Ids dos passos de correção: `sfix<n>-<i>`. O plano aprovado no passo 4 não é alterado.
 
 **DD-7 — Cliente MCP do IntelliJ.** Primeiro uso do MCP no app; a spec 05 reaproveita.
 `mcpClient.ts` conecta em `IdeCheckResult.mcpUrl` (spec 07) e expõe

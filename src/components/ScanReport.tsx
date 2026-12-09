@@ -1,7 +1,8 @@
 // Passo 3: resultado da varredura agrupado (sistema, Java, ferramentas, WildFly, serviços, portas).
 import { TOOL_IDS, type ScanResult, type ToolId } from '../../shared/scan';
 import SdkmanNotice from './SdkmanNotice';
-import { Alert, CheckLine } from './ui';
+import { Alert, CheckLine } from './feedback';
+import { Button } from '@/components/ui/button';
 
 interface ScanReportProps {
   result: ScanResult | null;
@@ -57,9 +58,9 @@ function ScanReport({ result, running, error, onRun }: ScanReportProps) {
       {result?.errors.map((e) => <Alert key={e.item + e.message} tone="warn">{e.message}</Alert>)}
       {error && <Alert>{error}</Alert>}
       <div className="step-content__actions">
-        <button type="button" className="btn btn--ghost" onClick={onRun} disabled={running}>
+        <Button variant="outline" type="button" onClick={onRun} disabled={running}>
           {running ? 'Varrendo…' : result ? 'Varrer de novo' : error ? 'Tentar de novo' : 'Iniciar varredura'}
-        </button>
+        </Button>
       </div>
     </div>
   );

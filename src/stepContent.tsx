@@ -7,7 +7,7 @@ import PlanStepView from './components/PlanStepView';
 import ProjectPicker from './components/ProjectPicker';
 import RunView from './components/RunView';
 import ScanReport from './components/ScanReport';
-import { Alert } from './components/ui';
+import { Alert } from './components/feedback';
 import type { SetupFlow } from './hooks/useSetupFlow';
 import type { StepId } from './steps';
 
@@ -24,7 +24,7 @@ export function renderStepContent(flow: SetupFlow): Record<StepId, () => ReactNo
     varredura: () => <ScanReport result={scan.result} running={scan.running} error={scan.error} onRun={scan.run} />,
     plano: () => <PlanStepView ai={flow.ai} plan={plan} />,
     instalacao: () => (plan.approved
-      ? <ExecutionView plan={plan.approved} execution={execution} onOpenLogs={flow.openLogs} />
+      ? <ExecutionView execution={execution} onOpenLogs={flow.openLogs} />
       : <Alert tone="info">Aprove o plano no passo 4 primeiro.</Alert>),
     execucao: () => <RunView run={run} />,
     validacao: () => (

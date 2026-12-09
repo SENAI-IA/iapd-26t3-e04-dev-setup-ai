@@ -1,6 +1,7 @@
 // Passo 2: as 4 linhas da verificação do IntelliJ e o botão de abrir o projeto. Apresentação pura.
 import type { IdeCheckResult } from '../../shared/ide';
-import { Alert, CheckLine, type CheckTone } from './ui';
+import { Alert, CheckLine, type CheckTone } from './feedback';
+import { Button } from '@/components/ui/button';
 
 interface IdeStatusProps {
   result: IdeCheckResult | null;
@@ -58,11 +59,11 @@ function IdeStatus({ result, checking, error, openedHint, onCheck, onOpenProject
       {openedHint && <Alert tone="info">Aguarde o IntelliJ carregar o projeto e clique em Verificar novamente.</Alert>}
       {error && <Alert>{error}</Alert>}
       <div className="step-content__actions">
-        <button type="button" className="btn btn--ghost" onClick={onCheck} disabled={checking}>
+        <Button variant="outline" type="button" onClick={onCheck} disabled={checking}>
           {checking ? 'Verificando…' : result ? 'Verificar novamente' : 'Verificar IntelliJ'}
-        </button>
+        </Button>
         {canOpen && (
-          <button type="button" className="btn btn--ghost" onClick={onOpenProject}>Abrir projeto no IntelliJ</button>
+          <Button variant="outline" type="button" onClick={onOpenProject}>Abrir projeto no IntelliJ</Button>
         )}
       </div>
     </div>

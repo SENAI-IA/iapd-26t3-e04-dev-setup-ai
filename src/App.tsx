@@ -15,10 +15,9 @@ function App() {
   const content = renderStepContent(flow)[wizard.step.id];
 
   return (
-    <div className="app">
-      <div className="app__backdrop" aria-hidden="true" />
+    <div className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-8 px-6 py-8">
       <Header />
-      <main className="app__main">
+      <main className="flex flex-1 flex-col gap-6">
         <Stepper
           steps={STEPS}
           current={wizard.current}

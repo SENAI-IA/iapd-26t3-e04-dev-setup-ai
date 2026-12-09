@@ -18,6 +18,15 @@ const MAX_MODEL_LENGTH = 100;
 const MAX_KEY_LENGTH = 500;
 const sessionKeys: Partial<Record<AiProviderId, string>> = {};
 
+// Chave padrão do .env (fora do git), usada só quando o usuário não informou nenhuma.
+const ENV_KEY_BY_PROVIDER: Partial<Record<AiProviderId, string>> = { gemini: 'GEMINI_API_KEY' };
+
+function readEnvKey(providerId: AiProviderId): string | null {
+  const name = ENV_KEY_BY_PROVIDER[providerId];
+  const value = name ? process.env[name]?.trim() : undefined;
+  return value || null;
+}
+
 const isProviderId = (value: unknown): value is AiProviderId => AI_PROVIDER_IDS.some((id) => id === value);
 
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
@@ -54,12 +63,14 @@ function readKey(stored: StoredSettings, providerId: AiProviderId): string | nul
       console.error('[aiSettings] não foi possível decifrar a chave salva:', error);
     }
   }
-  return sessionKeys[providerId] ?? null;
+  return sessionKeys[providerId] ?? readEnvKey(providerId);
 }
 
 function toPublic(stored: StoredSettings): AiSettingsPublic {
   const providerId = stored.providerId;
-  const storage = stored.encryptedKeys[providerId] && hasSecureStorage() ? 'cofre' : sessionKeys[providerId] ? 'sessao' : null;
+  const storage = stored.encryptedKeys[providerId] && hasSecureStorage() ? 'cofre'
+    : sessionKeys[providerId] ? 'sessao'
+      : readEnvKey(providerId) ? 'ambiente' : null;
   return { providerId, model: stored.model, hasKey: readKey(stored, providerId) !== null, keyStorage: storage };
 }
 

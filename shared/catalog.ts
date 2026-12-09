@@ -10,6 +10,7 @@ export const ACTION_TYPES = [
   'wildfly.download',
   'env.createFromExample',
   'env.updateValues',
+  'maven.installSettings',
   'maven.build',
   'ide.setProjectJdk',
   'ide.createRunConfig',
@@ -108,6 +109,12 @@ export const CATALOG: Record<ActionType, CatalogEntry> = {
     params: [{ name: 'keys', required: true, kind: 'list' }],
     verification: '.env tem as chaves com valores novos',
     description: 'Pede de novo valores que já existem no .env (ex.: senha errada). Uso típico na correção.',
+  },
+  'maven.installSettings': {
+    label: 'Instalar settings.xml do Maven', requiresSudo: false, risk: 'medio',
+    params: [],
+    verification: '~/.m2/settings.xml igual ao docker/settings.xml do projeto',
+    description: 'Copia o docker/settings.xml do projeto para ~/.m2/settings.xml (mirror Maven da empresa), com backup do arquivo atual. Use antes de maven.build quando o README mandar copiar esse arquivo.',
   },
   'maven.build': {
     label: 'Compilar com Maven', requiresSudo: false, risk: 'baixo',

@@ -1,6 +1,7 @@
 // Bloco "SDKMAN necessário": comandos para o dev rodar no próprio terminal, com botão Copiar.
 import { useState } from 'react';
 import { SDKMAN_INSTALL_STEPS, SDKMAN_REASON } from '../prerequisites';
+import { Button } from '@/components/ui/button';
 
 function SdkmanNotice() {
   const [copied, setCopied] = useState<number | null>(null);
@@ -23,9 +24,9 @@ function SdkmanNotice() {
           <li key={step.command} className="commands__item">
             <span>{step.text}</span>
             <code className="commands__code">{step.command}</code>
-            <button type="button" className="btn btn--ghost btn--small" onClick={() => copy(index, step.command)}>
+            <Button variant="outline" size="sm" type="button" onClick={() => copy(index, step.command)}>
               {copied === index ? 'Copiado' : 'Copiar'}
-            </button>
+            </Button>
           </li>
         ))}
       </ol>
