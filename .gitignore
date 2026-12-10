@@ -7,6 +7,9 @@ dist-electron/
 out/
 release/
 
+# Python (bytecode gerado pelos scripts de varredura)
+__pycache__/
+*.py[cod]
 # Logs
 *.log
 npm-debug.log*

@@ -119,6 +119,12 @@ diagnóstico, os passos aplicados, o último erro do log e o passo manual sugeri
 
 **DD-12 — Regras de avanço.** `execucao` avança com qualquer `RunOutcome` (subiu ou
 falhou). `validacao` habilita "Concluído" quando há relatório.
+**DD-13 — Projeto que sobe só pelo compose.** Sem `ide.createRunConfig` no plano de setup, mas
+com `docker.composeUp` habilitado, `startRun` não usa o MCP: `run/compose.ts` lê
+`docker compose ps --all --format json`, ignora portas de banco, e faz GET HTTP nas portas
+publicadas dos containers `running` por até 3 min. Container com `exited` e código ≠ 0 falha
+com as últimas 40 linhas do `compose logs`. O `RunOutcome` de sucesso leva `viaCompose: true`.
+Sem run config e sem compose, continua a mensagem `no-run-config`.
 
 ### Telas
 
