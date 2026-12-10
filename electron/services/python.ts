@@ -18,7 +18,10 @@ export interface ScriptOptions {
 }
 
 export function runPythonScript(script: string, args: string[], options: ScriptOptions): Promise<ScriptResult> {
-  const scriptPath = path.join(app.getAppPath(), SCRIPTS_DIR, script);
+  // No app empacotado os scripts ficam em app.asar.unpacked (asarUnpack), pois o python3 não lê o .asar.
+  // Em desenvolvimento o caminho não contém "app.asar" e a troca não tem efeito.
+  const appRoot = app.getAppPath().replace('app.asar', 'app.asar.unpacked');
+  const scriptPath = path.join(appRoot, SCRIPTS_DIR, script);
   return new Promise((resolve) => {
     execFile(
       'python3',

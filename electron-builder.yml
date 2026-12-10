@@ -1,0 +1,42 @@
+# Empacotamento para Linux (AppImage e .deb) com electron-builder. Gera em release/.
+# Só entra no pacote o que o app usa em execução: build, scripts de varredura e package.json.
+appId: br.senai.iapd.devsetupai
+productName: DevSetup AI
+artifactName: DevSetup-AI-${version}.${ext}
+
+directories:
+  output: release
+
+files:
+  - dist/**
+  - dist-electron/**
+  - scripts/scan/**
+  - "!scripts/scan/tests/**"
+  - "!**/__pycache__/**"
+  - package.json
+
+# O python3 do sistema não lê arquivos de dentro do app.asar; os scripts ficam fora dele.
+asarUnpack:
+  - scripts/scan/**
+
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Development
+  maintainer: Turma 26t1-e04 - IA para Devs - SENAI <devsetup-ai@users.noreply.github.com>
+
+# "depends" substitui a lista padrão do electron-builder; as bibliotecas do Electron ficam
+# repetidas aqui e python3 é acrescentado para os scripts de varredura.
+deb:
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - python3

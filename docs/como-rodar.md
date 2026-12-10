@@ -39,6 +39,25 @@ Para fechar: feche a janela do app ou pressione `Ctrl+C` no terminal.
 | `npm run dev` | Sobe o app em modo desenvolvimento (hot reload) |
 | `npm run build` | Faz o typecheck (`tsc`) e gera o build de produção em `dist/` e `dist-electron/` |
 | `npm run preview` | Pré-visualiza o build de produção pelo Vite (web) |
+| `npm run dist` | Faz o build e gera `release/DevSetup-AI-<versão>.AppImage` e `.deb` |
+
+## Gerar o pacote para quem não vai clonar
+
+```bash
+npm run dist
+```
+
+Saem dois arquivos em `release/` (a pasta está no `.gitignore`):
+
+- `DevSetup-AI-<versão>.AppImage`: arquivo único, roda sem instalar.
+- `DevSetup-AI-<versão>.deb`: instala no menu de aplicativos (Ubuntu/Debian) e puxa `python3` como dependência.
+
+Configuração em `electron-builder.yml`. Dois detalhes do pacote:
+
+- `scripts/scan/` fica fora do `app.asar` (`asarUnpack`), porque o `python3` do sistema não lê arquivos de dentro dele. `electron/services/python.ts` resolve o caminho nos dois modos.
+- O `.env` do repositório **não** entra no pacote. Empacotado, o app lê a chave padrão de `~/.config/DevSetup AI/.env`. Sem esse arquivo, a chave é pedida na tela.
+
+Para distribuir, anexe os dois arquivos a um Release do GitHub. O passo a passo de quem recebe está no README, seção "Usar sem clonar".
 
 ## Rodando pelo IntelliJ IDEA
 

@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "dist": "npm run build && electron-builder --linux",
     "typecheck": "tsc --noEmit",
     "test:scan": "python3 -m unittest discover -s scripts/scan/tests -t scripts/scan"
   },
@@ -17,6 +18,7 @@
     "@types/react-dom": "18.3.1",
     "@vitejs/plugin-react": "4.3.4",
     "electron": "33.2.1",
+    "electron-builder": "26.18.0",
     "typescript": "5.7.2",
     "vite": "5.4.11",
     "vite-plugin-electron": "0.29.0",

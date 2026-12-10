@@ -8,9 +8,29 @@ App desktop do curso **IA para Devs — SENAI**. O produto-alvo lê um projeto *
 
 Repositório: <https://github.com/SENAI-IA/iapd-26t3-e04-dev-setup-ai>
 
+## Usar sem clonar
+
+Para avaliar o app sem Node.js e sem o código. Precisa de Linux com sessão gráfica (Ubuntu 22.04 ou 24.04, inclusive em máquina virtual no Windows) e `python3`, que já vem no Ubuntu.
+
+1. Baixe `DevSetup-AI-0.1.0.AppImage` na página de [Releases](https://github.com/SENAI-IA/iapd-26t3-e04-dev-setup-ai/releases).
+2. Abra um terminal na pasta do download e rode:
+
+   ```bash
+   chmod +x DevSetup-AI-0.1.0.AppImage
+   ./DevSetup-AI-0.1.0.AppImage
+   ```
+
+3. A janela **DevSetup AI** abre. A partir daí, siga o [passo 5](#5-usar-o-que-já-funciona).
+
+Se aparecer `dlopen(): error loading libfuse.so.2`, instale o FUSE 2 e rode de novo: `sudo apt-get install -y libfuse2t64` no Ubuntu 24.04, ou `sudo apt-get install -y libfuse2` no 22.04.
+
+Alternativa com instalação no menu de aplicativos: baixe o `.deb` do mesmo Release e rode `sudo apt install ./DevSetup-AI-0.1.0.deb`. O app aparece como **DevSetup AI**. Para remover: `sudo apt remove dev-setup-ai`.
+
+A chave de IA é pedida na tela. Para deixar uma chave padrão, crie `~/.config/DevSetup AI/.env` com a linha `GEMINI_API_KEY=<sua chave>`.
+
 ## Instalar e usar
 
-Faça os passos na ordem. Cada um diz o que deve aparecer se deu certo.
+Para rodar a partir do código. Faça os passos na ordem. Cada um diz o que deve aparecer se deu certo.
 
 ### 1. Conferir a máquina
 
@@ -159,6 +179,7 @@ A IA, no desenho do produto, só decide o plano. Scripts executam cada ação e 
 | `npm run typecheck` | Checa os tipos, sem gerar arquivo e sem abrir janela |
 | `npm run build` | Checa os tipos e gera o build em `dist/` e `dist-electron/` |
 | `npm run preview` | Serve o build web pelo Vite, sem a janela do Electron |
+| `npm run dist` | Gera o AppImage e o `.deb` em `release/` (ver [`docs/como-rodar.md`](docs/como-rodar.md)) |
 | `npm run test:scan` | Executa os testes dos coletores Python da varredura |
 
 ## Arquitetura
