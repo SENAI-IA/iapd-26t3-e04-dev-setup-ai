@@ -2,15 +2,9 @@
 
 Aplicativo desktop do curso **IA para Devs — SENAI**. Ele analisa um projeto Java/Maven no Linux, verifica o ambiente, usa IA para montar um plano de instalação e acompanha a execução e a validação do projeto.
 
-## Avaliação com uma LLM
-
-Abra este repositório numa LLM com acesso ao terminal da máquina e use o pedido abaixo.
-
-> Siga o README para instalar e rodar o DevSetup AI. Execute os passos na raiz do repositório, confirme se abriu a janela nativa na tela **Selecionar projeto** e mantenha o app aberto. Se o ambiente impedir a abertura da janela, informe o erro e o que conseguiu validar.
-
-A primeira tela abre sem chave de IA, sem IntelliJ e sem um projeto Java. Esses itens entram ao testar o [fluxo completo](#testar-o-fluxo-completo). Em um ambiente sem sessão gráfica, ainda é possível verificar a compilação e os testes.
-
 ## Instalar e rodar a partir do código
+
+A primeira tela abre sem chave de IA, IntelliJ ou projeto Java. Esses itens entram ao testar o [fluxo completo](#testar-o-fluxo-completo).
 
 ### 1. Conferir os pré-requisitos
 
@@ -52,7 +46,7 @@ Se executar os próximos passos em outro terminal, carregue o `nvm.sh` e rode `n
 
 ### 2. Entrar na pasta do projeto
 
-Se a LLM já foi aberta no repositório, use a pasta que contém `package.json`, `package-lock.json` e `electron/`. Para obter uma cópia nova, clone o repositório.
+Se o código já estiver na máquina, entre na pasta que contém `package.json`, `package-lock.json` e `electron/`. Para obter uma cópia nova, clone o repositório.
 
 ```bash
 git clone https://github.com/SENAI-IA/iapd-26t3-e04-dev-setup-ai.git
