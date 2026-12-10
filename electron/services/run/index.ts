@@ -11,6 +11,7 @@ import { appendJsonLine, timestampedName } from '../logs';
 import { getSetupPlan } from '../plan';
 import { getSelectedProjectPath } from '../project';
 import { maskSecrets } from '../secrets';
+import { checkComposeApp, composeFileName } from './compose';
 import { isLocalUrl, isPortInUse, probeUrl, waitPortFree } from './httpProbe';
 import { tailFile } from './logTail';
 import { applicationUrl, emptyReadiness, feedLine } from './readiness';
@@ -147,9 +148,29 @@ async function runViaMcp(name: string, projectPath: string): Promise<void> {
   finish(await watch(subscribe, false));
 }
 
+const composeStep = (): PlanStep | undefined =>
+  getSetupPlan()?.steps.find((s) => s.enabled && s.action === 'docker.composeUp');
+
+// Projeto que sobe só pelo docker compose: não há run configuration, confere os containers e a porta.
+async function runViaCompose(projectPath: string, fileName: string): Promise<void> {
+  const startedAt = Date.now();
+  const result = await checkComposeApp(projectPath, fileName, (line) => void emitLine(line));
+  finish(result.ok
+    ? { ok: true, url: result.url, startedInMs: Date.now() - startedAt, viaTerminal: false, viaCompose: true }
+    : failure(result.reason, result.message));
+}
+
 export async function startRun(): Promise<RunCommandResponse> {
   const projectPath = getSelectedProjectPath();
   const step = runConfigStep();
+  const composeFile = composeFileName(composeStep());
+  if (projectPath && !step && composeFile) {
+    const prepared = await prepare();
+    if (prepared.ok) {
+      void runViaCompose(projectPath, composeFile);
+    }
+    return prepared;
+  }
   if (!projectPath || !step) {
     lastOutcome = failure('no-run-config', 'O plano aprovado não criou run configuration. Volte ao passo 4.');
     sink({ type: 'outcome', outcome: lastOutcome });

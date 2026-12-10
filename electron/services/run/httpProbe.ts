@@ -18,11 +18,11 @@ export function isLocalUrl(url: string): boolean {
 }
 
 // Status < 500 conta como no ar: telas de login respondem 302 ou 401.
-export async function probeUrl(url: string, onAttempt: (attempt: number) => void): Promise<boolean> {
+export async function probeUrl(url: string, onAttempt: (attempt: number) => void, attempts = PROBE_ATTEMPTS): Promise<boolean> {
   if (!isLocalUrl(url)) {
     return false;
   }
-  for (let attempt = 1; attempt <= PROBE_ATTEMPTS; attempt += 1) {
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
     onAttempt(attempt);
     try {
       const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
@@ -32,7 +32,7 @@ export async function probeUrl(url: string, onAttempt: (attempt: number) => void
     } catch {
       // Conexão recusada: tenta de novo depois do intervalo.
     }
-    if (attempt < PROBE_ATTEMPTS) {
+    if (attempt < attempts) {
       await sleep(PROBE_INTERVAL_MS);
     }
   }
