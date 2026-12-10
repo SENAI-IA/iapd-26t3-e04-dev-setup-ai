@@ -1,5 +1,5 @@
 // Passo 7: pede à IA diagnóstico e plano de correção a partir do log, com o mesmo catálogo
-// e o mesmo validador do plano. No máximo MAX_FIX_ATTEMPTS correções (spec 05, DD-10).
+// e o mesmo validador do plano. No máximo MAX_FIX_ATTEMPTS correções (spec 06, DD-10).
 import type { PlanResponse, PreviewResponse } from '../../../shared/plan';
 import { MAX_FIX_ATTEMPTS, type FixStatus } from '../../../shared/run';
 import { getSettingsWithKey } from '../aiSettings';

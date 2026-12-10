@@ -1,7 +1,10 @@
-// Ação maven.installSettings: copia o docker/settings.xml do projeto para ~/.m2/settings.xml,
-// como o README do SGN3 manda. O destino é um arquivo do usuário fora do projeto: ganha backup antes.
+// Ações do Maven fora do build: maven.installSettings copia o docker/settings.xml do projeto para
+// ~/.m2/settings.xml, como o README do SGN3 manda (ganha backup antes); maven.purgeArtifact apaga
+// do cache local um artefato corrompido, que o Maven baixa de novo no próximo build.
 import fs from 'node:fs';
 import path from 'node:path';
+import { MAVEN_ARTIFACT_PATTERN, paramValue } from '../../../../shared/catalog';
+import type { PlanStep } from '../../../../shared/plan';
 import type { ActionHandler, ExecContext } from './types';
 
 const SOURCE_RELATIVE_PATH = path.join('docker', 'settings.xml');
@@ -49,6 +52,35 @@ export const mavenInstallSettings: ActionHandler = {
     // O mirror redireciona todos os downloads do Maven: mostra para o dev ver para onde aponta.
     const urls = [...fs.readFileSync(target, 'utf-8').matchAll(MIRROR_URL_PATTERN)].map((match) => match[1]);
     ctx.output(`settings.xml instalado em ${target}. Repositório(s): ${urls.join(', ') || 'nenhum'}`);
+    return { ok: true };
+  },
+};
+
+// Pasta do artefato em ~/.m2/repository (groupId com pontos vira subpastas). A regra do catálogo
+// já barra "..", e a conferência do caminho final garante que nada fora do repositório é apagado.
+function artifactDir(step: PlanStep, ctx: ExecContext): string | null {
+  const artifact = paramValue(step.params, 'artifact');
+  if (!MAVEN_ARTIFACT_PATTERN.test(artifact)) {
+    return null;
+  }
+  const [groupId, artifactId] = artifact.split(':');
+  const repository = path.join(ctx.home, '.m2', 'repository');
+  const dir = path.resolve(repository, ...groupId.split('.'), artifactId);
+  return dir.startsWith(`${repository}${path.sep}`) ? dir : null;
+}
+
+export const mavenPurgeArtifact: ActionHandler = {
+  check: async (step, ctx) => {
+    const dir = artifactDir(step, ctx);
+    return dir !== null && !fs.existsSync(dir);
+  },
+  run: async (step, ctx) => {
+    const dir = artifactDir(step, ctx);
+    if (!dir) {
+      return { ok: false, message: `Artefato inválido: "${paramValue(step.params, 'artifact')}".` };
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+    ctx.output(`Removido do cache: ${dir}. O próximo build baixa de novo.`);
     return { ok: true };
   },
 };

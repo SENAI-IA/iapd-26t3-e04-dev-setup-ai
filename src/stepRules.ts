@@ -27,7 +27,7 @@ function isPlanCurrent(ctx: WizardContext): boolean {
   return ctx.plan.basedOn === planBasis(ctx.project.path, ctx.ide.projectPath, ctx.scan.collectedAt);
 }
 
-// Frase do que falta no passo 2, na ordem em que o dev deve resolver (spec 07, DD-10).
+// Frase do que falta no passo 2, na ordem em que o dev deve resolver (spec 02, DD-10).
 export function describeIdeBlocker(ctx: WizardContext): string | null {
   const ide = ctx.ide;
   if (!ide) {

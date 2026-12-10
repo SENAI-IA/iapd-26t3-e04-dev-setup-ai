@@ -1,5 +1,5 @@
 // Trecho relevante do log enviado à IA na correção: blocos de erro com contexto + últimas linhas.
-// As linhas já chegam mascaradas; a máscara é aplicada de novo por segurança (spec 05, DD-7).
+// As linhas já chegam mascaradas; a máscara é aplicada de novo por segurança (spec 06, DD-7).
 import { maskSecrets } from '../secrets';
 
 const MAX_LINES = 300;

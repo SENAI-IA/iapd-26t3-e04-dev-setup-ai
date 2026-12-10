@@ -1,7 +1,8 @@
 // Provedores de IA disponíveis: dados que a interface exibe e o main usa para conectar.
-// Para adicionar um serviço compatível com a API da OpenAI, basta uma entrada nova aqui.
+// Serviço compatível com a API da OpenAI: basta uma entrada nova aqui. Formato próprio
+// (ex.: Claude): entrada aqui + adaptador em electron/services/ai/.
 
-export type AiProviderId = 'gemini' | 'openai';
+export type AiProviderId = 'gemini' | 'openai' | 'claude';
 
 // Motivos de falha de qualquer provedor, já traduzidos em mensagem no main.
 export type AiErrorCode =
@@ -16,13 +17,13 @@ export type AiErrorCode =
 
 export interface AiProviderPreset {
   label: string;
-  baseUrl: string;      // sem barra no final; o main acrescenta /chat/completions
+  baseUrl: string;      // sem barra no final; cada adaptador acrescenta o caminho do endpoint
   defaultModel: string; // o dev pode trocar na tela
   apiKeyUrl: string;    // onde o dev gera a chave
   usesDataForTraining: boolean; // tier gratuito que pode usar o conteúdo enviado
 }
 
-export const AI_PROVIDER_IDS: AiProviderId[] = ['gemini', 'openai'];
+export const AI_PROVIDER_IDS: AiProviderId[] = ['gemini', 'openai', 'claude'];
 
 export const DEFAULT_AI_PROVIDER: AiProviderId = 'gemini';
 
@@ -40,6 +41,13 @@ export const AI_PROVIDER_PRESETS: Record<AiProviderId, AiProviderPreset> = {
     // Ainda não usado no MVP: confirmar o modelo vigente antes de ativar.
     defaultModel: 'gpt-4o-mini',
     apiKeyUrl: 'https://platform.openai.com/api-keys',
+    usesDataForTraining: false,
+  },
+  claude: {
+    label: 'Anthropic Claude',
+    baseUrl: 'https://api.anthropic.com/v1',
+    defaultModel: 'claude-sonnet-5-5',
+    apiKeyUrl: 'https://platform.claude.com/settings/keys',
     usesDataForTraining: false,
   },
 };

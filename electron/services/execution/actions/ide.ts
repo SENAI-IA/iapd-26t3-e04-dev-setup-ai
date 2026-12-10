@@ -16,15 +16,25 @@ export function mavenCommand(projectPath: string, useWrapper: boolean): { file: 
 
 export const mavenBuild: ActionHandler = {
   run: async (step, ctx) => {
-    const command = mavenCommand(ctx.projectPath, paramValue(step.params, 'useWrapper') === 'true');
+    const flag = (name: string) => paramValue(step.params, name) === 'true';
+    const command = mavenCommand(ctx.projectPath, flag('useWrapper'));
+    const jdkPath = paramValue(step.params, 'jdkPath');
+    if (jdkPath && !fs.existsSync(path.join(jdkPath, 'bin', 'java'))) {
+      return { ok: false, message: `JDK não encontrado em ${jdkPath}.` };
+    }
+    // O mvnw e o mvn usam o JAVA_HOME: trocar o JDK do build não mexe no padrão do terminal.
+    const env = jdkPath
+      ? { ...process.env, JAVA_HOME: jdkPath, PATH: `${path.join(jdkPath, 'bin')}${path.delimiter}${process.env.PATH ?? ''}` }
+      : process.env;
+    const args = ['-B', ...(flag('forceUpdate') ? ['-U'] : []), '-DskipTests', ...(flag('clean') ? ['clean'] : []), 'package'];
     return toRunResult(await runTracked(ctx, {
-      file: command.file, args: [...command.prefix, '-B', '-DskipTests', 'package'],
-      cwd: ctx.projectPath, timeoutMs: BUILD_TIMEOUT_MS,
+      file: command.file, args: [...command.prefix, ...args],
+      cwd: ctx.projectPath, env, timeoutMs: BUILD_TIMEOUT_MS,
     }));
   },
 };
 
-// JDK do projeto é instrução manual no MVP: o MCP não tem tool para SDK (spec 03, DD-13).
+// JDK do projeto é instrução manual no MVP: o MCP não tem tool para SDK (spec 04, DD-13).
 export const ideSetProjectJdk: ActionHandler = {
   run: async (step, ctx) => {
     await ctx.requestConfirm(
@@ -69,7 +79,7 @@ ${goals}
 `;
 }
 
-// WildFly local: depende do servidor cadastrado na IDE, que o MCP não cadastra (spec 04, DD-8).
+// WildFly local: depende do servidor cadastrado na IDE, que o MCP não cadastra (spec 05, DD-8).
 function wildflyRunConfigXml(name: string, serverName: string): string {
   return `<component name="ProjectRunConfigurationManager">
   <configuration default="false" name="${escapeXml(name)}" type="#com.intellij.j2ee.web.jboss.JBossConfigurationType" factoryName="Local" APPLICATION_SERVER_NAME="${escapeXml(serverName)}">

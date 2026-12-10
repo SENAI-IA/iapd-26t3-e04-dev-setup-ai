@@ -1,5 +1,5 @@
 // Dependências entre passos do plano: ao desmarcar um passo, avisa quem precisava dele.
-// Função pura, usada pela tela de revisão (spec 03, DD-16). O aviso não bloqueia a aprovação.
+// Função pura, usada pela tela de revisão (spec 04, DD-16). O aviso não bloqueia a aprovação.
 import { paramValue } from './catalog';
 import type { PlanStep } from './plan';
 
@@ -18,7 +18,7 @@ function providedBy(step: PlanStep): string[] {
 }
 
 function neededBy(step: PlanStep): string[] {
-  if (step.action === 'ide.setProjectJdk') {
+  if (step.action === 'ide.setProjectJdk' || step.action === 'maven.build') {
     const match = paramValue(step.params, 'jdkPath').match(/\.sdkman\/candidates\/java\/([^/]+)/);
     return match ? [`sdkman:java:${match[1]}`] : [];
   }
@@ -29,7 +29,10 @@ function neededBy(step: PlanStep): string[] {
   if (step.action === 'docker.addUserToGroup') {
     return ['apt:docker.io'];
   }
-  if (step.action === 'service.start') {
+  if (step.action === 'docker.composeUp') {
+    return ['apt:docker.io', 'apt:docker-compose-v2'];
+  }
+  if (step.action === 'service.start' || step.action === 'service.stop') {
     return [paramValue(step.params, 'service') === 'docker' ? 'apt:docker.io' : 'apt:postgresql'];
   }
   return [];

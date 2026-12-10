@@ -1,5 +1,5 @@
 // Estado dos passos 2 (IntelliJ) e 3 (varredura): resultado, carregamento e erro.
-// Nada roda ao entrar no passo; só pelo botão (specs 07 e 02).
+// Nada roda ao entrar no passo; só pelo botão (specs 02 e 03).
 import { useState } from 'react';
 import type { IdeCheckResult } from '../../shared/ide';
 import type { ScanResult } from '../../shared/scan';

@@ -1,5 +1,5 @@
 // Validador do plano devolvido pela IA. Tudo que roda na máquina passa por aqui antes:
-// formato, ação do catálogo, regra de cada parâmetro e coerência com os fatos (spec 03, DD-6).
+// formato, ação do catálogo, regra de cada parâmetro e coerência com os fatos (spec 04, DD-6).
 import path from 'node:path';
 import {
   ACTION_TYPES, CATALOG, MAVEN_RUN_GOALS, listParam, paramValue,
@@ -93,6 +93,11 @@ function checkRunConfig(step: AiPlanStep, ctx: ValidationContext, planned: Retur
   return hasPlugin ? [] : [`goal ${goal} exige ${plugin} no módulo ${module ?? 'raiz'}`];
 }
 
+function checkJdkPath(jdkPath: string, ctx: ValidationContext, planned: ReturnType<typeof plannedPaths>): string[] {
+  const known = [...ctx.scan.jdks.map((j) => j.path), ...planned.jdks];
+  return known.includes(jdkPath) ? [] : [`JDK "${jdkPath}" não existe na varredura nem é instalado antes`];
+}
+
 function checkContext(step: AiPlanStep, index: number, steps: AiPlanStep[], ctx: ValidationContext): string[] {
   const planned = plannedPaths(steps, index, ctx.home);
   switch (step.action) {
@@ -101,10 +106,15 @@ function checkContext(step: AiPlanStep, index: number, steps: AiPlanStep[], ctx:
       const unknown = listParam(step.params, 'keys').filter((k) => !ctx.facts.envExampleKeys.includes(k));
       return unknown.length ? [`chaves fora do .env.example: ${unknown.join(', ')}`] : [];
     }
-    case 'ide.setProjectJdk': {
+    case 'ide.setProjectJdk':
+      return checkJdkPath(paramValue(step.params, 'jdkPath'), ctx, planned);
+    case 'maven.build': {
       const jdkPath = paramValue(step.params, 'jdkPath');
-      const known = [...ctx.scan.jdks.map((j) => j.path), ...planned.jdks];
-      return known.includes(jdkPath) ? [] : [`JDK "${jdkPath}" não existe na varredura nem é instalado antes`];
+      return jdkPath ? checkJdkPath(jdkPath, ctx, planned) : [];
+    }
+    case 'docker.composeUp': {
+      const file = paramValue(step.params, 'file');
+      return ctx.facts.composeFiles.some((f) => f.name === file) ? [] : [`compose "${file}" não está entre os arquivos do projeto`];
     }
     case 'ide.createRunConfig':
       return checkRunConfig(step, ctx, planned);

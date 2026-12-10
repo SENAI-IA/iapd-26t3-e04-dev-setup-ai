@@ -1,8 +1,7 @@
 // Provedor para qualquer serviço que aceite o formato Chat Completions da OpenAI
 // (Gemini, OpenAI e outros). Usa fetch nativo, sem SDK.
-import type { AiConnection, AiErrorCode, AiJsonRequest, AiProvider, AiResult } from './types';
-
-const REQUEST_TIMEOUT_MS = 60_000;
+import { errorFromStatus, failure, isAbort, REQUEST_TIMEOUT_MS } from './errors';
+import type { AiConnection, AiJsonRequest, AiProvider, AiResult } from './types';
 
 // Formato mínimo da resposta que o app lê; o resto do corpo é ignorado.
 interface ChatCompletionBody {
@@ -73,33 +72,4 @@ function readContent(body: ChatCompletionBody): AiResult {
   }
   const text = choice.message.content;
   return text ? { ok: true, text } : failure('invalid-response');
-}
-
-function errorFromStatus(status: number): AiErrorCode {
-  if (status === 401 || status === 403) {
-    return 'auth';
-  }
-  if (status === 429) {
-    return 'quota';
-  }
-  return status >= 500 ? 'server' : 'invalid-response';
-}
-
-function isAbort(error: unknown): boolean {
-  return error instanceof Error && error.name === 'AbortError';
-}
-
-const MESSAGES: Record<AiErrorCode, string> = {
-  auth: 'Chave de API inválida ou sem permissão. Confira a chave nas configurações.',
-  quota: 'Limite de uso do provedor atingido. Aguarde alguns minutos ou troque de provedor.',
-  refused: 'O modelo recusou gerar o plano. Tente novamente.',
-  truncated: 'A resposta do modelo veio incompleta. Tente novamente.',
-  timeout: 'O provedor demorou mais de 60 segundos para responder. Tente novamente.',
-  network: 'Sem conexão com o provedor de IA. Verifique a internet.',
-  server: 'O provedor de IA está com problemas. Tente novamente em instantes.',
-  'invalid-response': 'O provedor devolveu uma resposta inesperada.',
-};
-
-function failure(error: AiErrorCode): AiResult {
-  return { ok: false, error, message: MESSAGES[error] };
 }

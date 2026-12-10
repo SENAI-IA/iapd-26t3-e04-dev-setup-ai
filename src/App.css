@@ -18,3 +18,17 @@ body {
   outline-offset: 2px;
 }
 
+
+/* Logo da marca como marca d'água: branca, bem leve, ocupando 90% da tela.
+ * inset 5% + contain = 90% da viewport (limitado pela menor dimensão, logo é quadrado).
+ * O PNG serve só de máscara (silhueta); a cor vem do background. */
+.app__backdrop {
+  position: fixed;
+  inset: 5%;
+  z-index: 0;
+  background: var(--foreground);
+  -webkit-mask: url("./assets/sdlogo.png") center / contain no-repeat;
+  mask: url("./assets/sdlogo.png") center / contain no-repeat;
+  opacity: 0.04;
+  pointer-events: none;
+}

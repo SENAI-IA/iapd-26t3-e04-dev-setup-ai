@@ -1,5 +1,5 @@
 // Lista de passos exibida no passo 5: os passos do plano com as correções da IA inseridas
-// antes do passo que falhou. Função pura, usada pela tela (spec 04, DD-11).
+// antes do passo que falhou. Função pura, usada pela tela (spec 05, DD-11).
 import type { PlanStep } from './plan';
 
 export interface InsertedSteps {

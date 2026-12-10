@@ -1,4 +1,4 @@
-// Regras determinísticas de "subiu ou falhou" lendo o log linha a linha (spec 05, DD-3).
+// Regras determinísticas de "subiu ou falhou" lendo o log linha a linha (spec 06, DD-3).
 // A IA não participa desta decisão. Mensagens ficam numa tabela só, para ajustar fácil.
 
 export interface ReadinessState {

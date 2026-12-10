@@ -1,6 +1,7 @@
 // Ponto único de escolha do provedor de IA. Trocar de serviço = mudar o id escolhido;
-// adicionar um serviço com formato próprio (ex.: Claude) = nova entrada em FACTORIES.
+// serviço com formato próprio (ex.: Claude) = adaptador próprio + nova entrada em FACTORIES.
 import { AI_PROVIDER_PRESETS, type AiProviderId } from '../../../shared/aiProviders';
+import { createClaudeProvider } from './claude';
 import { createOpenAiCompatibleProvider } from './openAiCompatible';
 import type { AiConnection, AiProvider } from './types';
 
@@ -15,6 +16,7 @@ export interface AiSettings {
 const FACTORIES: Record<AiProviderId, (connection: AiConnection) => AiProvider> = {
   gemini: createOpenAiCompatibleProvider,
   openai: createOpenAiCompatibleProvider,
+  claude: createClaudeProvider,
 };
 
 export function createAiProvider(settings: AiSettings): AiProvider {

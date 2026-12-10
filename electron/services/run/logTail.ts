@@ -1,5 +1,5 @@
 // Lê de forma incremental o arquivo de saída do run (fullOutputPath do MCP), que cresce
-// enquanto a aplicação roda. IntelliJ e app estão na mesma máquina (spec 05, DD-1).
+// enquanto a aplicação roda. IntelliJ e app estão na mesma máquina (spec 06, DD-1).
 import fs from 'node:fs';
 
 const POLL_MS = 500;

@@ -1,4 +1,4 @@
-// Contrato de cada ação do executor: verificar (antes e depois) e executar (spec 04, DD-2).
+// Contrato de cada ação do executor: verificar (antes e depois) e executar (spec 05, DD-2).
 import type { EnvField } from '../../../../shared/execution';
 import type { PlanStep } from '../../../../shared/plan';
 import { startProcess, type ProcessOptions, type ProcessResult } from '../process';

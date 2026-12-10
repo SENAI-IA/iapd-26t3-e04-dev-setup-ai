@@ -1,16 +1,20 @@
 // Catálogo de ações: tudo o que o app sabe fazer na máquina. A IA só escolhe daqui;
-// comando, risco e sudo vêm deste arquivo, nunca da resposta da IA (spec 03, DD-2/DD-3).
+// comando, risco e sudo vêm deste arquivo, nunca da resposta da IA (spec 04, DD-2/DD-3).
 
 export const ACTION_TYPES = [
   'sdkman.install',
   'sdkman.setDefault',
+  'apt.update',
   'apt.install',
   'service.start',
+  'service.stop',
   'docker.addUserToGroup',
+  'docker.composeUp',
   'wildfly.download',
   'env.createFromExample',
   'env.updateValues',
   'maven.installSettings',
+  'maven.purgeArtifact',
   'maven.build',
   'ide.setProjectJdk',
   'ide.createRunConfig',
@@ -21,7 +25,8 @@ export type ActionType = (typeof ACTION_TYPES)[number];
 export type Risk = 'baixo' | 'medio' | 'alto';
 
 export const APT_PACKAGES = [
-  'git', 'maven', 'curl', 'unzip', 'docker.io', 'docker-compose-v2', 'postgresql', 'postgresql-client',
+  'git', 'maven', 'curl', 'zip', 'unzip', 'ca-certificates',
+  'docker.io', 'docker-compose-v2', 'postgresql', 'postgresql-client',
 ] as const;
 export const SERVICES = ['docker', 'postgresql'] as const;
 export const SDKMAN_CANDIDATES = ['java', 'maven'] as const;
@@ -37,6 +42,10 @@ export const MAVEN_RUN_GOALS: Record<string, string | null> = {
 
 export const SDKMAN_VERSION_PATTERN = /^[0-9][A-Za-z0-9.+-]*$/;
 export const WILDFLY_VERSION_PATTERN = /^\d+\.\d+\.\d+\.Final$/;
+// groupId:artifactId. Cada segmento começa com letra ou número: impede "..", que sairia do ~/.m2.
+export const MAVEN_ARTIFACT_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9][A-Za-z0-9_-]*)*:[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+export const COMPOSE_SERVICE_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
+export const JDK_PATH_MAX = 300;
 export const MANUAL_INSTRUCTION_MAX = 300;
 
 export type ParamRule =
@@ -74,11 +83,17 @@ export const CATALOG: Record<ActionType, CatalogEntry> = {
     verification: '~/.sdkman/candidates/{candidate}/current aponta para {version}',
     description: 'Torna a versão instalada a padrão do terminal.',
   },
+  'apt.update': {
+    label: 'Atualizar índice do apt', requiresSudo: true, risk: 'baixo',
+    params: [],
+    verification: 'apt-get update termina com código 0',
+    description: 'Roda apt-get update. Use antes de apt.install quando o log disser "Unable to locate package", "has no installation candidate" ou 404 do repositório.',
+  },
   'apt.install': {
     label: 'Instalar pacote do sistema', requiresSudo: true, risk: 'medio',
     params: [{ name: 'package', required: true, kind: 'enum', values: APT_PACKAGES }],
     verification: 'dpkg mostra {package} instalado',
-    description: 'Instala um pacote via apt-get (pede a senha do sistema).',
+    description: 'Instala um pacote via apt-get (pede a senha do sistema). zip, unzip e curl são exigidos pelo SDKMAN; ca-certificates corrige erro de certificado do curl.',
   },
   'service.start': {
     label: 'Iniciar serviço', requiresSudo: true, risk: 'medio',
@@ -86,11 +101,26 @@ export const CATALOG: Record<ActionType, CatalogEntry> = {
     verification: 'systemctl is-active {service}',
     description: 'Inicia um serviço do sistema (pede a senha do sistema).',
   },
+  'service.stop': {
+    label: 'Parar serviço', requiresSudo: true, risk: 'medio',
+    params: [{ name: 'service', required: true, kind: 'enum', values: SERVICES }],
+    verification: 'systemctl is-active {service} não mostra active',
+    description: 'Para um serviço do sistema. Uso típico: o postgresql local ocupa a porta 5432 que o container do compose precisa ("port is already allocated").',
+  },
   'docker.addUserToGroup': {
     label: 'Adicionar usuário ao grupo docker', requiresSudo: true, risk: 'medio',
     params: [],
     verification: 'Usuário aparece no grupo docker (vale após novo login)',
     description: 'Permite usar o Docker sem sudo.',
+  },
+  'docker.composeUp': {
+    label: 'Subir containers do docker compose', requiresSudo: false, risk: 'medio',
+    params: [
+      { name: 'file', required: true, kind: 'text', maxLength: 100 },
+      { name: 'service', required: false, kind: 'pattern', pattern: COMPOSE_SERVICE_PATTERN },
+    ],
+    verification: 'docker compose -f {file} ps mostra os serviços rodando',
+    description: 'Roda "docker compose -f <file> up -d" na raiz do projeto. file deve ser um dos composeFiles do projeto; service (opcional) sobe só aquele serviço (ex.: o banco).',
   },
   'wildfly.download': {
     label: 'Baixar WildFly', requiresSudo: false, risk: 'baixo',
@@ -116,15 +146,26 @@ export const CATALOG: Record<ActionType, CatalogEntry> = {
     verification: '~/.m2/settings.xml igual ao docker/settings.xml do projeto',
     description: 'Copia o docker/settings.xml do projeto para ~/.m2/settings.xml (mirror Maven da empresa), com backup do arquivo atual. Use antes de maven.build quando o README mandar copiar esse arquivo.',
   },
+  'maven.purgeArtifact': {
+    label: 'Apagar artefato do cache do Maven', requiresSudo: false, risk: 'medio',
+    params: [{ name: 'artifact', required: true, kind: 'pattern', pattern: MAVEN_ARTIFACT_PATTERN }],
+    verification: 'Pasta do artefato {artifact} não existe em ~/.m2/repository',
+    description: 'Apaga só a pasta de um artefato (groupId:artifactId) em ~/.m2/repository para o Maven baixar de novo. Use quando o log citar jar corrompido ("invalid LOC header", "zip END header not found", "Checksum validation failed") e coloque maven.build depois.',
+  },
   'maven.build': {
     label: 'Compilar com Maven', requiresSudo: false, risk: 'baixo',
-    params: [{ name: 'useWrapper', required: true, kind: 'boolean' }],
+    params: [
+      { name: 'useWrapper', required: true, kind: 'boolean' },
+      { name: 'clean', required: false, kind: 'boolean' },
+      { name: 'forceUpdate', required: false, kind: 'boolean' },
+      { name: 'jdkPath', required: false, kind: 'text', maxLength: JDK_PATH_MAX },
+    ],
     verification: 'Build termina com código 0',
-    description: 'Roda package sem testes, com o mvnw do projeto quando useWrapper=true.',
+    description: 'Roda package sem testes, com o mvnw do projeto quando useWrapper=true. clean=true apaga o target antes (classes de outro JDK). forceUpdate=true usa -U (dependência que falhou ficou "cached in the local repository"). jdkPath define o JAVA_HOME do build ("invalid target release", "release version X not supported").',
   },
   'ide.setProjectJdk': {
     label: 'Configurar JDK do projeto no IntelliJ', requiresSudo: false, risk: 'baixo',
-    params: [{ name: 'jdkPath', required: true, kind: 'text', maxLength: 300 }],
+    params: [{ name: 'jdkPath', required: true, kind: 'text', maxLength: JDK_PATH_MAX }],
     verification: 'Dev confirma que configurou',
     description: 'Instrução manual: File → Project Structure → SDK → caminho do JDK.',
   },

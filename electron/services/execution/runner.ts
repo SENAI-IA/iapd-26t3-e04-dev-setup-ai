@@ -184,7 +184,7 @@ export function countDiagnosis(stepId: string): void {
 }
 
 // Aplica a correção da IA: os passos entram antes do que falhou e a execução continua dali,
-// reexecutando o passo que falhou ao fim (spec 04, DD-11).
+// reexecutando o passo que falhou ao fim (spec 05, DD-11).
 export function applyStepFix(failedStepId: string, fixSteps: PlanStep[]): ExecCommandResponse {
   if (running) {
     return busy();

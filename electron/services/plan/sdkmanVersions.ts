@@ -1,5 +1,5 @@
 // Lista real de versões do SDKMAN (`sdk list java`), para a IA escolher um identificador que existe
-// e o validador recusar os inventados (spec 03, DD-18). Só leitura, mas precisa de internet.
+// e o validador recusar os inventados (spec 04, DD-18). Só leitura, mas precisa de internet.
 import { execFile } from 'node:child_process';
 
 const LIST_TIMEOUT_MS = 20_000;

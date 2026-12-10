@@ -1,4 +1,4 @@
-// Comandos que o dev roda no próprio terminal quando falta o SDKMAN (spec 02, req. 9).
+// Comandos que o dev roda no próprio terminal quando falta o SDKMAN (spec 03, req. 9).
 // O app nunca executa esses comandos: o instalador é um script remoto sem verificação.
 
 export interface PrerequisiteStep {

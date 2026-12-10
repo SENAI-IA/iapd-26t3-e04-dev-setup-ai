@@ -15,30 +15,33 @@ function App() {
   const content = renderStepContent(flow)[wizard.step.id];
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-8 px-6 py-8">
-      <Header />
-      <main className="flex flex-1 flex-col gap-6">
-        <Stepper
-          steps={STEPS}
-          current={wizard.current}
-          unlocked={wizard.unlocked}
-          progress={wizard.progress}
-          onGoToStep={wizard.goToStep}
-        />
-        <StepPanel
-          step={wizard.step}
-          position={{ current: wizard.current, total: STEPS.length, isFirst: wizard.isFirst, isLast: wizard.isLast }}
-          canAdvance={wizard.canAdvance}
-          blocker={blockerByStep[wizard.step.id](flow.context)}
-          completed={wizard.completed}
-          onPrev={wizard.goPrev}
-          onNext={wizard.goNext}
-        >
-          {content()}
-        </StepPanel>
-      </main>
-      <Footer versions={window.devSetup?.versions} />
-    </div>
+    <>
+      <div className="app__backdrop" aria-hidden="true" />
+      <div className="relative mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-8 px-6 py-8">
+        <Header />
+        <main className="flex flex-1 flex-col gap-6">
+          <Stepper
+            steps={STEPS}
+            current={wizard.current}
+            unlocked={wizard.unlocked}
+            progress={wizard.progress}
+            onGoToStep={wizard.goToStep}
+          />
+          <StepPanel
+            step={wizard.step}
+            position={{ current: wizard.current, total: STEPS.length, isFirst: wizard.isFirst, isLast: wizard.isLast }}
+            canAdvance={wizard.canAdvance}
+            blocker={blockerByStep[wizard.step.id](flow.context)}
+            completed={wizard.completed}
+            onPrev={wizard.goPrev}
+            onNext={wizard.goNext}
+          >
+            {content()}
+          </StepPanel>
+        </main>
+        <Footer versions={window.devSetup?.versions} />
+      </div>
+    </>
   );
 }
 

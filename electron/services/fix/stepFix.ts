@@ -1,5 +1,5 @@
 // Diagnóstico de um passo da instalação (passo 5) que falhou: a IA lê a saída do passo e propõe
-// correção com ações do catálogo ou, sem ação segura, uma instrução manual para o dev (spec 04, DD-11).
+// correção com ações do catálogo ou, sem ação segura, uma instrução manual para o dev (spec 05, DD-11).
 import { MAX_DIAGNOSES_PER_STEP, type ExecCommandResponse } from '../../../shared/execution';
 import type { GeneratedPlan, PlanResponse, PreviewResponse } from '../../../shared/plan';
 import { getSettingsWithKey } from '../aiSettings';

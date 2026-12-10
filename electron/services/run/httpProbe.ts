@@ -1,4 +1,4 @@
-// Checagem HTTP da aplicação e espera de porta livre. Só aceita localhost (spec 05, DD-4/DD-6).
+// Checagem HTTP da aplicação e espera de porta livre. Só aceita localhost (spec 06, DD-4/DD-6).
 import net from 'node:net';
 
 const PROBE_TIMEOUT_MS = 10_000;

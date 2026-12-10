@@ -1,5 +1,5 @@
 // Cliente MCP do IntelliJ. Único arquivo que conhece a biblioteca @modelcontextprotocol/sdk;
-// o resto do app chama só callMcpTool (spec 04, DD-7).
+// o resto do app chama só callMcpTool (spec 05, DD-7).
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';

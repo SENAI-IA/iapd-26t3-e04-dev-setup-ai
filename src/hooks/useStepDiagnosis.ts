@@ -1,5 +1,5 @@
 // Estado do diagnóstico da IA para um passo que falhou: consentimento, geração, revisão e aplicação.
-// O main decide qual passo é corrigido; aqui só vai o id do diagnóstico aprovado (spec 04, DD-11).
+// O main decide qual passo é corrigido; aqui só vai o id do diagnóstico aprovado (spec 05, DD-11).
 import { useState } from 'react';
 import type { AiPayloadPreview, GeneratedPlan } from '../../shared/plan';
 import { executionService } from '../services/setupServices';
