@@ -120,8 +120,11 @@ Checagens que também rodam em terminal sem sessão gráfica.
 
 ```bash
 npm run build
+npm run test:coverage
 PYTHONDONTWRITEBYTECODE=1 npm run test:scan
 ```
+
+`npm run test:coverage` roda os testes TypeScript e falha se a cobertura ficar abaixo de 60%. Os relatórios de cobertura ficam versionados em `coverage/ts/` e `coverage/python/`. Para gerar o relatório Python, veja a seção **Testes** de [docs/arquitetura.md](docs/arquitetura.md).
 
 ## Usar sem clonar
 

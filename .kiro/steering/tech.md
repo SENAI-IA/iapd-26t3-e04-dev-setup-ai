@@ -11,10 +11,17 @@ Dependências de runtime além do React:
 
 Python 3 (só biblioteca padrão) roda os coletores de `scripts/scan/`.
 
+Dependências só de desenvolvimento para testes: `vitest` e `@vitest/coverage-v8` (testes e cobertura
+TypeScript, usam a mesma configuração do Vite), `jsdom` e `@testing-library/react` (renderizar os
+componentes React sem Electron). Para a cobertura Python, `coverage` em `requirements-dev.txt`.
+
 ## Comandos
 - `npm run dev`: abre o app com hot reload.
 - `npm run build`: `tsc` + `vite build`. Deve passar antes de qualquer commit.
+- `npm test`: testes TypeScript (Vitest).
+- `npm run test:coverage`: testes TypeScript com cobertura mínima de 60%; relatório em `coverage/ts/`.
 - `npm run test:scan`: testes dos coletores Python.
+- `npm run test:scan:coverage`: testes Python com cobertura mínima de 60%; relatório em `coverage/python/`.
 
 ## Processos do Electron
 | Pasta | Processo | Pode usar |

@@ -70,5 +70,24 @@ Serviço no formato da API da OpenAI: nova entrada em `shared/aiProviders.ts`. F
 arquivo em `electron/services/ai/` que implementa `AiProvider` e entrada em `FACTORIES`.
 
 ## Testes
-`npm run test:scan` roda os testes Python (`scripts/scan/tests`). Não há testes automatizados
-em TypeScript no MVP (decisão de 07/12).
+| Comando | O que roda | Relatório |
+|---------|------------|-----------|
+| `npm test` | Testes TypeScript (Vitest) em `tests/`: `shared/`, `electron/` e `src/` | — |
+| `npm run test:coverage` | Os mesmos testes, com cobertura (falha abaixo de 60%) | `coverage/ts/` |
+| `npm run test:scan` | Testes Python dos coletores (`scripts/scan/tests`) | — |
+| `npm run test:scan:coverage` | Os mesmos testes Python, com cobertura (falha abaixo de 60%) | `coverage/python/` |
+
+Os relatórios ficam no Git: `coverage.txt` (tabela por arquivo), `coverage-summary.json` ou
+`coverage.json` e `index.html` para navegar. Rode os comandos de cobertura antes do commit que mexe
+em código, para o relatório acompanhar o código.
+
+Como os testes TypeScript se organizam:
+- `tests/shared` e as funções puras de `tests/electron/pure.test.ts` e `planValidation.test.ts` não usam mock.
+- Os testes do main simulam só a fronteira com o sistema: o módulo `electron`, `child_process`,
+  `fetch` e o SDK do MCP. Arquivos são reais, numa pasta temporária; nada instala software nem pede sudo.
+- Os testes do renderer (`tests/renderer`) rodam em jsdom com uma `window.devSetup` falsa
+  (`fakeApi.ts`). `app.test.tsx` percorre os 7 passos do wizard como o dev faria.
+
+A cobertura Python usa o pacote `coverage` (`requirements-dev.txt`), instalado num venv local:
+`python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt` e depois
+`PATH="$PWD/.venv/bin:$PATH" npm run test:scan:coverage`.

@@ -7,9 +7,11 @@ dist-electron/
 out/
 release/
 
-# Python (bytecode gerado pelos scripts de varredura)
+# Python (bytecode gerado pelos scripts de varredura, venv e dados brutos do coverage)
 __pycache__/
 *.py[cod]
+.venv/
+.coverage
 # Logs
 *.log
 npm-debug.log*

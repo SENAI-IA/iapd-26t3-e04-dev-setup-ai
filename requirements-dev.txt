@@ -1,0 +1,2 @@
+# Dependências só de desenvolvimento dos coletores Python (os scripts usam só a biblioteca padrão).
+coverage==7.18.0
