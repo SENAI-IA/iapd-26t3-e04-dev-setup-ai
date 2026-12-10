@@ -92,6 +92,20 @@ Para avançar pelas sete etapas, tenha em mãos a pasta de um projeto **Java/Mav
 
 A chave é usada a partir da etapa 4. Se preferir configurar o Gemini por arquivo ao rodar pelo código, copie `.env.example` para `.env` na raiz e preencha `GEMINI_API_KEY` localmente. Mantenha a chave fora do Git.
 
+### Projeto de exemplo para teste
+
+Use o **Movie Catalog**, um catálogo de filmes em Java/Maven que roda com WildFly e MySQL via Docker Compose. O repositório é privado e requer acesso na organização SENAI-IA. [Movie Catalog no GitHub](https://github.com/SENAI-IA/iapd-26t3-e04-movie-catalog)
+
+1. Clone o catálogo em uma pasta separada do DevSetup AI.
+
+   ```bash
+   git clone https://github.com/SENAI-IA/iapd-26t3-e04-movie-catalog.git
+   ```
+
+2. No DevSetup AI, clique em **Selecionar pasta do projeto** e escolha `iapd-26t3-e04-movie-catalog`, onde ficam o `pom.xml` e o `compose.yaml`.
+3. Ao revisar o plano, confira se ele prevê subir os serviços com Docker Compose. Depois de executar o plano, use a etapa **Rodar no IntelliJ** para verificar se o catálogo está no ar.
+4. Clique em **Abrir no navegador** e confirme que a página do catálogo carregou. A porta padrão é `8084`. Em uma instalação nova, a página exibe seis filmes de exemplo com capas.
+
 ## Diagnóstico e testes
 
 | Sintoma | Como seguir |
