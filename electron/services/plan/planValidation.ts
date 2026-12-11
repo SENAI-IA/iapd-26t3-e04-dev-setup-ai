@@ -2,9 +2,10 @@
 // formato, ação do catálogo, regra de cada parâmetro e coerência com os fatos (spec 04, DD-6).
 import path from 'node:path';
 import {
-  ACTION_TYPES, CATALOG, MAVEN_RUN_GOALS, listParam, paramValue,
+  ACTION_TYPES, CATALOG, MAVEN_RUN_GOALS, RUN_ENV_ITEM_PATTERN, WILDFLY_GOALS, listParam, paramValue,
   type ActionParam, type ActionType, type ParamRule,
 } from '../../../shared/catalog';
+import { SECRET_KEY_PATTERN } from '../../../shared/execution';
 import type { AiFixPlan, AiPlan, AiPlanStep } from '../../../shared/plan';
 import type { ProjectFacts } from '../../../shared/project';
 import type { ScanResult } from '../../../shared/scan';
@@ -74,23 +75,58 @@ function plannedPaths(steps: AiPlanStep[], index: number, home: string) {
   };
 }
 
-function checkRunConfig(step: AiPlanStep, ctx: ValidationContext, planned: ReturnType<typeof plannedPaths>): string[] {
-  if (paramValue(step.params, 'kind') === 'wildfly-local') {
-    const wildflyPath = paramValue(step.params, 'wildflyPath');
-    const known = [...ctx.scan.wildflys.map((w) => w.path), ...planned.wildflys];
-    return known.includes(wildflyPath) ? [] : [`WildFly "${wildflyPath}" não existe na varredura nem é baixado antes`];
-  }
+function checkWildflyPath(wildflyPath: string, ctx: ValidationContext, planned: ReturnType<typeof plannedPaths>): string[] {
+  const known = [...ctx.scan.wildflys.map((w) => w.path), ...planned.wildflys];
+  return known.includes(wildflyPath) ? [] : [`WildFly "${wildflyPath}" não existe na varredura nem é baixado antes`];
+}
+
+// Senha nunca vem da IA: chave de segredo vai sem valor e o dev informa na hora.
+function checkRunEnv(params: ActionParam[]): string[] {
+  return listParam(params, 'env').flatMap((item) => {
+    if (!RUN_ENV_ITEM_PATTERN.test(item)) {
+      return [`item de env inválido: "${item}"`];
+    }
+    const key = item.split('=')[0];
+    return item.includes('=') && SECRET_KEY_PATTERN.test(key) ? [`env ${key} é segredo: mande só a chave, sem valor`] : [];
+  });
+}
+
+// Sem o plugin no pom, goal do WildFly ainda vale se houver um WildFly local para o plugin usar.
+function checkMavenGoal(step: AiPlanStep, ctx: ValidationContext, planned: ReturnType<typeof plannedPaths>): string[] {
   const goal = paramValue(step.params, 'goal');
   const module = paramValue(step.params, 'module') || null;
   if (!(goal in MAVEN_RUN_GOALS)) {
-    return ['run config maven precisa de goal'];
+    return [`run config maven precisa de goal que sobe a aplicação: ${Object.keys(MAVEN_RUN_GOALS).join(', ')}`];
   }
   if (module && !ctx.facts.pom.modules.includes(module)) {
     return [`módulo "${module}" não existe no pom.xml`];
   }
   const plugin = MAVEN_RUN_GOALS[goal];
-  const hasPlugin = !plugin || ctx.facts.pom.plugins.some((p) => p.plugin === plugin && p.module === module);
-  return hasPlugin ? [] : [`goal ${goal} exige ${plugin} no módulo ${module ?? 'raiz'}`];
+  if (ctx.facts.pom.plugins.some((p) => p.plugin === plugin && p.module === module)) {
+    return [];
+  }
+  const wildflyPath = paramValue(step.params, 'wildflyPath');
+  if (WILDFLY_GOALS.includes(goal) && wildflyPath) {
+    return checkWildflyPath(wildflyPath, ctx, planned);
+  }
+  const hint = WILDFLY_GOALS.includes(goal) ? ' (ou informe wildflyPath de um WildFly local)' : '';
+  return [`goal ${goal} exige ${plugin} no módulo ${module ?? 'raiz'}${hint}`];
+}
+
+function checkRunConfig(step: AiPlanStep, ctx: ValidationContext, planned: ReturnType<typeof plannedPaths>): string[] {
+  if (paramValue(step.params, 'kind') === 'wildfly-local') {
+    return checkWildflyPath(paramValue(step.params, 'wildflyPath'), ctx, planned);
+  }
+  return [...checkMavenGoal(step, ctx, planned), ...checkRunEnv(step.params)];
+}
+
+function checkComposeUp(step: AiPlanStep, ctx: ValidationContext): string[] {
+  const file = paramValue(step.params, 'file');
+  const errors = ctx.facts.composeFiles.some((f) => f.name === file) ? [] : [`compose "${file}" não está entre os arquivos do projeto`];
+  if (paramValue(step.params, 'publish') && !paramValue(step.params, 'service')) {
+    errors.push('publish exige service (a porta é de um serviço só)');
+  }
+  return errors;
 }
 
 function checkJdkPath(jdkPath: string, ctx: ValidationContext, planned: ReturnType<typeof plannedPaths>): string[] {
@@ -112,10 +148,8 @@ function checkContext(step: AiPlanStep, index: number, steps: AiPlanStep[], ctx:
       const jdkPath = paramValue(step.params, 'jdkPath');
       return jdkPath ? checkJdkPath(jdkPath, ctx, planned) : [];
     }
-    case 'docker.composeUp': {
-      const file = paramValue(step.params, 'file');
-      return ctx.facts.composeFiles.some((f) => f.name === file) ? [] : [`compose "${file}" não está entre os arquivos do projeto`];
-    }
+    case 'docker.composeUp':
+      return checkComposeUp(step, ctx);
     case 'ide.createRunConfig':
       return checkRunConfig(step, ctx, planned);
     case 'sdkman.install': {

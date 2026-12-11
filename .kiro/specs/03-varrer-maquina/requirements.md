@@ -75,7 +75,7 @@ conferidos em vez de adivinhar o que está instalado.
 
 1. THE coletor SHALL informar distribuição, versão, família (`ID_LIKE`) e arquitetura.
 2. THE coletor SHALL informar se `apt` está disponível e se o usuário pertence ao grupo `sudo`, sem executar `sudo`.
-3. THE coletor SHALL informar se as portas 5432, 8080 e 9990 estão em uso.
+3. THE coletor SHALL informar se as portas 3306 (MySQL), 5432, 8080 e 9990 estão em uso.
 
 ### Requisito 6 — Contrato de saída
 

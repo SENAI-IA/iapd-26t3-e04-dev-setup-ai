@@ -25,7 +25,7 @@ export function isIdeCheckResult(value: unknown): value is IdeCheckResult {
     (value.installed === null || isInstall(value.installed)) && isArrayOf(value.others, isInstall) &&
     isBoolean(value.supportsMcp) && isBoolean(value.running) && isBoolean(value.projectOpen) &&
     ['active', 'inactive', 'ide-closed', 'unsupported-version'].includes(String(value.mcp)) &&
-    isNullableString(value.mcpUrl);
+    isNullableString(value.mcpUrl) && isNullableString(value.configDir);
 }
 
 const isTool = (value: unknown) => isObject(value) && isNullableString(value.version) && isNullableString(value.path);

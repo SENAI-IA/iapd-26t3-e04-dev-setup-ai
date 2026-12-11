@@ -6,7 +6,7 @@ export const SCAN_SCHEMA_VERSION = 1;
 export const TOOL_IDS = ['maven', 'git', 'docker', 'dockerCompose', 'psql', 'sdkman'] as const;
 export type ToolId = (typeof TOOL_IDS)[number];
 
-export const PORTS_OF_INTEREST = ['5432', '8080', '9990'] as const;
+export const PORTS_OF_INTEREST = ['3306', '5432', '8080', '9990'] as const;
 export type PortOfInterest = (typeof PORTS_OF_INTEREST)[number];
 
 export interface ToolInfo { version: string | null; path: string | null }

@@ -8,7 +8,8 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApprovedPlan } from '../../shared/plan';
 import type { RunEvent } from '../../shared/run';
-import { makeStep, PROJECT_PATH } from '../fixtures';
+import type { ProjectFacts } from '../../shared/project';
+import { makeFacts, makeStep, PROJECT_PATH } from '../fixtures';
 
 describe('httpProbe (rede real em localhost)', async () => {
   const { isLocalUrl, isPortInUse, probeUrl, waitPortFree } = await import('../../electron/services/run/httpProbe');
@@ -67,13 +68,17 @@ const sim = vi.hoisted(() => ({
   processLines: [] as string[],
   exitCode: 0,
   openExternal: vi.fn(),
+  started: [] as { file: string; args: string[]; env?: NodeJS.ProcessEnv }[],
+  facts: null as ProjectFacts | null,
+  projectPath: '/home/dev/projeto',
 }));
 
 vi.mock('electron', () => ({ shell: { openExternal: sim.openExternal } }));
 vi.mock('../../electron/services/logs', () => ({ appendJsonLine: vi.fn(), timestampedName: () => 'run.jsonl' }));
 vi.mock('../../electron/services/plan', () => ({ getSetupPlan: () => sim.setupPlan }));
-vi.mock('../../electron/services/project', () => ({ getSelectedProjectPath: () => PROJECT_PATH }));
+vi.mock('../../electron/services/project', () => ({ getSelectedProjectPath: () => sim.projectPath }));
 vi.mock('../../electron/services/execution/mcpClient', () => ({ callMcpTool: sim.mcp }));
+vi.mock('../../electron/services/plan/facts', () => ({ getLastFacts: () => sim.facts, getLocalDefaults: () => ({ databaseUrl: null }) }));
 
 describe('checkComposeApp', async () => {
   vi.doMock('../../electron/services/execution/process', () => ({ runQuick: sim.quick }));
@@ -122,7 +127,8 @@ describe('checkComposeApp', async () => {
 describe('run (orquestrador do passo 6)', async () => {
   vi.doMock('../../electron/services/execution/process', () => ({
     runQuick: sim.quick,
-    startProcess: () => {
+    startProcess: (options: { file: string; args: string[]; env?: NodeJS.ProcessEnv }) => {
+      sim.started.push(options);
       let resolveDone: (value: unknown) => void = () => undefined;
       const done = new Promise((resolve) => { resolveDone = resolve; });
       return {
@@ -164,6 +170,8 @@ describe('run (orquestrador do passo 6)', async () => {
     sim.probe.mockReset();
     sim.portInUse.mockResolvedValue(false);
     sim.processLines = [];
+    sim.started = [];
+    sim.facts = null;
   });
 
   afterEach(() => {
@@ -241,6 +249,39 @@ describe('run (orquestrador do passo 6)', async () => {
     expect(run.stopTerminalRun()).toEqual({ ok: true });
     await vi.advanceTimersByTimeAsync(2_000);
     expect(outcome()).toMatchObject({ outcome: { ok: false, reason: 'exited' } });
+  });
+
+  it('pelo terminal, roda a mesma linha da run config: plugin pelas coordenadas, WildFly local e env gravada', async () => {
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'devsetup-run-'));
+    fs.mkdirSync(path.join(project, '.run'));
+    fs.writeFileSync(path.join(project, '.run', 'DevSetup - wildfly_dev.run.xml'),
+      '<option name="environmentProperties">\n<map>\n<entry key="DB_PASSWORD" value="a&amp;b" />\n</map>\n</option>');
+    sim.projectPath = project;
+    sim.facts = makeFacts({ pom: { ...makeFacts().pom, modules: [], plugins: [] } });
+    setPlan(makeStep('rc', 'ide.createRunConfig', { kind: 'maven', goal: 'wildfly:dev', wildflyPath: '/srv/wf42' }));
+    expect(await run.startRunInTerminal()).toEqual({ ok: true });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(sim.started[0].args).toEqual(['-B', 'clean', 'org.wildfly.plugins:wildfly-maven-plugin:5.1.5.Final:dev', '-Djboss-as.home=/srv/wf42']);
+    expect(sim.started[0].env?.DB_PASSWORD).toBe('a&b');
+    run.stopTerminalRun();
+    sim.projectPath = PROJECT_PATH;
+    fs.rmSync(project, { recursive: true, force: true });
+  });
+
+  it('goal que só compila falha na hora, e WildFly sem a aplicação não conta como no ar', async () => {
+    setPlan(makeStep('rc', 'ide.createRunConfig', { kind: 'maven', goal: 'wildfly:dev' }));
+    sim.mcp.mockResolvedValue({ ok: true, text: '[INFO] BUILD SUCCESS' });
+    await run.startRun();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(outcome()).toMatchObject({ outcome: { ok: false, reason: 'deploy-error', message: expect.stringContaining('só compila') } });
+
+    events = [];
+    sim.mcp.mockResolvedValue({ ok: true, text: 'WFLYSRV0025: WildFly started' });
+    sim.probe.mockResolvedValue(true);
+    await run.startRun();
+    await vi.advanceTimersByTimeAsync(62_000);
+    expect(outcome()).toMatchObject({ outcome: { ok: false, message: expect.stringContaining('não foi implantada') } });
+    expect(sim.probe).not.toHaveBeenCalled();
   });
 
   it('projeto só com docker compose usa os containers', async () => {

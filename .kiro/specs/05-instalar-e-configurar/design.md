@@ -93,15 +93,15 @@ em `actions/index.ts`; o compilador obriga um handler por ação do catálogo.
 | `service.start` | `pkexec systemctl start <serviço>` | `systemctl is-active` |
 | `service.stop` | `pkexec systemctl stop <serviço>` (não desabilita) | `systemctl is-active` não é `active` |
 | `docker.addUserToGroup` | `pkexec usermod -aG docker <usuário>` | `getent group docker` contém o usuário; ok com aviso "faça logout/login" |
-| `docker.composeUp` | `docker compose -f <arquivo> up -d [serviço]`, arquivo comum na raiz do projeto, timeout 10 min | `docker compose ps --services --status running` contém os serviços |
+| `docker.composeUp` | `docker compose -f <arquivo> [-f <porta.yaml>] up -d [serviço]`, arquivo comum na raiz do projeto, timeout 10 min. Com `publish`, um compose extra em pasta temporária publica a porta do serviço em `127.0.0.1` sem alterar o do projeto | `docker compose ps --services --status running` contém os serviços; com `publish`, `docker compose port <serviço> <porta>` mostra `127.0.0.1:<host>` |
 | `wildfly.download` | `fetch` do `.tar.gz` e do `.sha1` (DD-5), `tar -xzf` em `~/dev/server/` | manifesto com a versão |
 | `env.createFromExample` | evento `need-env` → formulário → grava `.env` (DD-6) | `.env` tem as chaves e `.gitignore` contém `.env` |
 | `env.updateValues` | `need-env` com campos vazios → substitui só essas chaves | valores gravados |
 | `maven.installSettings` | copia `docker/settings.xml` para `~/.m2/settings.xml`; backup `settings.xml.bak-<data>`; rejeita link simbólico | conteúdo igual ao da origem |
 | `maven.purgeArtifact` | apaga `~/.m2/repository/<groupId como pastas>/<artifactId>`; recusa caminho fora do repositório | pasta não existe |
 | `maven.build` | `./mvnw -B [-U] -DskipTests [clean] package` ou `mvn ...`; `jdkPath` vira `JAVA_HOME` e entra no `PATH` só deste processo; timeout 15 min | código de saída 0 |
-| `ide.setProjectJdk` | `need-confirm` com a instrução (spec 04, DD-13) | dev clicou "Feito" |
-| `ide.createRunConfig` | MCP `create_new_file` em `.run/<nome>.run.xml` (DD-8) | MCP `get_run_configurations` lista o nome |
+| `ide.setProjectJdk` | `need-confirm` com a instrução (spec 04, DD-13) | `.idea/misc.xml` aponta para um JDK do `jdk.table.xml` da IDE com a pasta pedida (espera até 10 s pela gravação após o "Feito") |
+| `ide.createRunConfig` | MCP `create_new_file` em `.run/<nome>.run.xml` (DD-8). WildFly: antes, o servidor com a pasta pedida precisa estar em `javaeeAppServers.xml` (reaproveita um existente; senão pede e confere após o "Feito") | MCP `get_run_configurations` lista o nome |
 | `manual` | `need-confirm` | dev clicou "Feito" |
 
 Nos comandos com `bash -c`, versão e candidato entram como argumentos posicionais
@@ -131,8 +131,15 @@ O protocolo exige handshake, sessão e SSE; a biblioteca oficial evita reimpleme
 O resto do app chama só `callMcpTool(name, args)`. A spec 06 reaproveita o cliente.
 
 **DD-8 — Conteúdo da run configuration.**
-- `maven`: run config Maven com `goal` e `module` (equivale a `./mvnw <goal> -pl <module>`).
-  Caso do sgn3: `wildfly:dev` em `sgn-web`.
+- `maven`: run config Maven com `goal` e `module` (equivale a `./mvnw <goal> -pl <module>`),
+  rodando com o JDK do projeto (`jreName=#USE_PROJECT_JDK`) e sem testes. Caso do sgn3:
+  `wildfly:dev` em `sgn-web`. `actions/mavenRun.ts` monta a linha (o passo 6 usa a mesma no
+  terminal): `wildfly:dev` ganha `clean` antes, porque o goal monta o WAR explodido em
+  `target/<nome>.war` e falha se um `package` anterior deixou ali o `.war` em arquivo. Sem o
+  plugin no pom, o goal vira as coordenadas do plugin com `jboss-as.home=<wildflyPath>`
+  (spec 04, DD-20). As variáveis de `env` vão em `environmentProperties`: chave sem valor é
+  pedida ao dev, já preenchida com o `.env` ou com o compose do projeto (literal ou o padrão
+  de `${VAR:-x}`). Como o `.run.xml` guarda os valores, `.run/DevSetup*` entra no `.gitignore`.
 - `wildfly-local`: run config "JBoss/WildFly Local" da Ultimate, que referencia um
   application server registrado na IDE, que o MCP não cria. Sem o servidor registrado,
   o passo vira instrução manual antes de criar o XML.

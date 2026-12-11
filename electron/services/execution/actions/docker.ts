@@ -1,6 +1,7 @@
-// Ação docker.composeUp: sobe os containers de um compose do próprio projeto (ex.: o banco).
-// O arquivo vem da IA só como nome; aqui ele precisa ser um arquivo comum na raiz do projeto.
+// Ação docker.composeUp: sobe os containers de um compose do próprio projeto (ex.: só o banco, com a
+// porta publicada para a aplicação no IntelliJ). O arquivo vem da IA só como nome e precisa existir na raiz.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { paramValue } from '../../../../shared/catalog';
 import type { PlanStep } from '../../../../shared/plan';
@@ -28,6 +29,27 @@ async function composeServices(file: string, extra: string[]): Promise<string[]>
   return code === 0 ? output.split('\n').map((s) => s.trim()).filter(Boolean) : [];
 }
 
+// "3307:3306" → porta no host e no container. O formato já passou pela regra do catálogo.
+function publishedPorts(step: PlanStep): { host: string; container: string } | null {
+  const publish = paramValue(step.params, 'publish');
+  const [host, container] = publish.split(':');
+  return publish ? { host, container } : null;
+}
+
+// A porta entra por um compose extra, fora do projeto: o compose.yaml do dev não muda.
+// Só em 127.0.0.1, para o banco não ficar exposto na rede.
+function writePublishOverride(service: string, ports: { host: string; container: string }): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'devsetup-compose-'));
+  const file = path.join(dir, 'ports.yaml');
+  fs.writeFileSync(file, `services:\n  ${service}:\n    ports:\n      - "127.0.0.1:${ports.host}:${ports.container}"\n`);
+  return file;
+}
+
+async function isPublished(file: string, service: string, ports: { host: string; container: string }): Promise<boolean> {
+  const { code, output } = await runQuick('docker', ['compose', '-f', file, 'port', service, ports.container]);
+  return code === 0 && output.trim().split('\n').includes(`127.0.0.1:${ports.host}`);
+}
+
 export const dockerComposeUp: ActionHandler = {
   check: async (step, ctx) => {
     const file = composeFile(step, ctx);
@@ -37,7 +59,9 @@ export const dockerComposeUp: ActionHandler = {
     const running = await composeServices(file, ['ps', '--services', '--status', 'running']);
     const service = paramValue(step.params, 'service');
     const expected = service ? [service] : await composeServices(file, ['config', '--services']);
-    return expected.length > 0 && expected.every((s) => running.includes(s));
+    const ports = publishedPorts(step);
+    const allRunning = expected.length > 0 && expected.every((s) => running.includes(s));
+    return allRunning && (!ports || await isPublished(file, service, ports));
   },
   run: async (step, ctx) => {
     const file = composeFile(step, ctx);
@@ -45,8 +69,13 @@ export const dockerComposeUp: ActionHandler = {
       return { ok: false, message: `O arquivo "${paramValue(step.params, 'file')}" não existe na raiz do projeto.` };
     }
     const service = paramValue(step.params, 'service');
+    const ports = publishedPorts(step);
+    const override = ports && service ? ['-f', writePublishOverride(service, ports)] : [];
+    if (ports) {
+      ctx.output(`Publicando a porta ${ports.container} do serviço ${service} em 127.0.0.1:${ports.host}.`);
+    }
     const result = toRunResult(await runTracked(ctx, {
-      file: 'docker', args: ['compose', '-f', file, 'up', '-d', ...(service ? [service] : [])],
+      file: 'docker', args: ['compose', '-f', file, ...override, 'up', '-d', ...(service ? [service] : [])],
       cwd: ctx.projectPath, timeoutMs: COMPOSE_TIMEOUT_MS,
     }));
     if (!result.ok && /permission denied/i.test(result.message)) {

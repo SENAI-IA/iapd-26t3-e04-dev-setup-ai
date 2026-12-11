@@ -125,7 +125,7 @@ risco e `sudo` para exibir; o main usa as regras de parâmetro e (spec 05) monta
 | `service.start` | `service` ∈ {docker, postgresql} | sim | médio | `systemctl is-active` |
 | `service.stop` | idem (libera a porta 5432 para o compose) | sim | médio | `systemctl is-active` não é `active` |
 | `docker.addUserToGroup` | — | sim | médio | grupo `docker` contém o usuário (exige novo login) |
-| `docker.composeUp` | `file` ∈ `composeFiles`; `service` opcional, `^[a-zA-Z0-9][a-zA-Z0-9_.-]*$` | não | médio | `docker compose ps` mostra os serviços rodando |
+| `docker.composeUp` | `file` ∈ `composeFiles`; `service` opcional, `^[a-zA-Z0-9][a-zA-Z0-9_.-]*$`; `publish` opcional `host:container` (exige `service`) | não | médio | `docker compose ps` mostra os serviços rodando e, com `publish`, `docker compose port` mostra `127.0.0.1:<host>` |
 | `wildfly.download` | `version` `^\d+\.\d+\.\d+\.Final$` | não | baixo | checksum confere e manifesto mostra a versão |
 | `env.createFromExample` | `keys` ⊆ `envExampleKeys` | não | baixo | `.env` existe e está no `.gitignore` |
 | `env.updateValues` | `keys` ⊆ `envExampleKeys` (correção, spec 06 DD-9) | não | baixo | `.env` tem os valores novos |
@@ -133,17 +133,21 @@ risco e `sudo` para exibir; o main usa as regras de parâmetro e (spec 05) monta
 | `maven.purgeArtifact` | `artifact` `groupId:artifactId` (sem `..`) | não | médio | pasta do artefato não existe em `~/.m2/repository` |
 | `maven.build` | `useWrapper` boolean; opcionais `clean` e `forceUpdate` boolean, `jdkPath` ∈ JDKs da varredura ou instalados no plano | não | baixo | exit code 0 |
 | `ide.setProjectJdk` | `jdkPath` ∈ JDKs da varredura ou instalados no plano | não | baixo | manual no MVP (DD-13) |
-| `ide.createRunConfig` | `kind` ∈ {wildfly-local, maven}; se `maven`: `goal` ∈ `MAVEN_RUN_GOALS` e `module` ∈ `pom.modules` ou vazio; se `wildfly-local`: `wildflyPath` | não | baixo | `.run/*.run.xml` criado |
+| `ide.createRunConfig` | `kind` ∈ {wildfly-local, maven}; se `maven`: `goal` ∈ `MAVEN_RUN_GOALS`, `module` ∈ `pom.modules` ou vazio, `wildflyPath` (goal do WildFly sem o plugin no pom) e `env` (`CHAVE=valor` ou só `CHAVE`; segredo sempre sem valor); se `wildfly-local`: `wildflyPath` | não | baixo | `.run/*.run.xml` criado |
 | `manual` | `instruction` texto, até 300 caracteres | — | — | dev confirma |
 
-`MAVEN_RUN_GOALS`: cada goal exige o plugin correspondente no módulo escolhido.
+`MAVEN_RUN_GOALS`: só goals que sobem a aplicação. Cada um usa o plugin correspondente no
+módulo escolhido. `package` saiu da lista: só compila, e o passo 6 esperaria um servidor que
+nunca sobe.
 
-| Goal | O que faz | Exige plugin |
-|------|-----------|--------------|
-| `wildfly:dev` | Sobe o WildFly do plugin e reimplanta ao alterar código | `wildfly-maven-plugin` |
+| Goal | O que faz | Plugin |
+|------|-----------|--------|
+| `wildfly:dev` | Sobe o WildFly e reimplanta ao alterar código | `wildfly-maven-plugin` |
 | `wildfly:run` | Sobe o WildFly e implanta uma vez | `wildfly-maven-plugin` |
 | `spring-boot:run` | Sobe a aplicação Spring Boot | `spring-boot-maven-plugin` |
-| `package` | Só compila e empacota | — |
+
+Goal do WildFly sem o plugin no pom vale quando o passo traz `wildflyPath` de um WildFly da
+varredura ou baixado antes no plano: o app roda o plugin pelas coordenadas (DD-20).
 
 Fora do catálogo nada roda. `manual` cobre o que o app não deve fazer sozinho (ex.: criar
 banco com credenciais da equipe).
@@ -265,6 +269,27 @@ para os dois adaptadores mostrarem o mesmo texto ao dev.
 Exemplo esperado para o sgn3: `sdkman.install java 21.0.10-tem`, `ide.setProjectJdk`,
 `ide.createRunConfig` com o WildFly 39.0.1 já instalado, `env.createFromExample` com as
 chaves `DATABASE_*`. Em "já está ok": WildFly 39.0.1, Maven (wrapper), Docker, PostgreSQL 16.
+
+Exemplo esperado para o Movie Catalog (modo local, DD-20): `wildfly.download 42.0.1.Final`,
+`docker.composeUp file=compose.yaml service=db publish=3307:3306` (a 3306 da máquina em uso),
+`ide.setProjectJdk` com o JDK 25 e `ide.createRunConfig kind=maven goal=wildfly:dev
+wildflyPath=~/dev/server/wildfly-42.0.1.Final env=DB_URL=jdbc:mysql://localhost:3307/movie_catalog,DB_USER=movie_catalog,DB_PASSWORD`.
+
+**DD-20 — Modo local: banco no Docker, aplicação no IntelliJ (10/12).** O objetivo do app é o
+dev programar e depurar na IDE. Rodar tudo em container (`docker compose up` do README)
+deixava o IntelliJ sem função, e o goal `package`, que só compila, travava o passo 6. Agora:
+- Quando o compose tem um serviço da aplicação (`build: .`) e um de banco, o plano sobe só o
+  banco com `docker.composeUp service=<banco> publish=<host>:<container>`. A porta do host
+  sai de `varredura.ports` (a 3306 entrou na varredura).
+- A aplicação roda pela run config Maven `wildfly:dev`. Sem `wildfly-maven-plugin` no pom, o
+  passo traz `wildflyPath` e o app usa o plugin pelas coordenadas
+  (`org.wildfly.plugins:wildfly-maven-plugin:5.1.5.Final`, a última que roda no Maven 3.8 das
+  distribuições; a 6.x exige Maven 3.9) com `-Djboss-as.home=<wildflyPath>`. A versão do
+  WildFly vem de `pom.wildflyVersion` ou, sem ela, da imagem `wildfly:<versão>` do Dockerfile.
+- `env` repete as variáveis `environment` do serviço da aplicação, apontando para o banco
+  publicado em `localhost`. A IA nunca manda valor de segredo (o validador recusa).
+- Validado à mão no Movie Catalog: `mvn clean …:5.1.5.Final:dev -Djboss-as.home=…/wildfly-42.0.1.Final`
+  com o MySQL publicado em 3307 implanta o WAR (`WFLYSRV0010`) e a página lista os filmes.
 
 ## Tratamento de erros
 

@@ -25,7 +25,7 @@ export function makeScan(overrides: Partial<ScanResult> = {}): ScanResult {
     wildflys: [{ version: '26.1.3.Final', name: 'wildfly-26.1.3.Final', path: `${HOME}/dev/server/wildfly-26.1.3.Final` }],
     postgres: [{ version: '16', port: 5432, online: true }],
     docker: { running: false, userHasAccess: null },
-    ports: { 5432: true, 8080: false, 9990: false },
+    ports: { 3306: false, 5432: true, 8080: false, 9990: false },
     errors: [],
     ...overrides,
   };
@@ -41,6 +41,7 @@ export function makeIde(overrides: Partial<IdeCheckResult> = {}): IdeCheckResult
     projectOpen: true,
     mcp: 'active',
     mcpUrl: 'http://127.0.0.1:64342/sse',
+    configDir: `${HOME}/.config/JetBrains/IntelliJIdea2025.2`,
     ...overrides,
   };
 }

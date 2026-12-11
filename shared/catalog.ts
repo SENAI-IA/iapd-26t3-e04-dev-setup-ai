@@ -32,13 +32,23 @@ export const SERVICES = ['docker', 'postgresql'] as const;
 export const SDKMAN_CANDIDATES = ['java', 'maven'] as const;
 export const RUN_CONFIG_KINDS = ['maven', 'wildfly-local'] as const;
 
-// Goals aceitos na run config Maven e o plugin que cada um exige no módulo.
-export const MAVEN_RUN_GOALS: Record<string, string | null> = {
+// Goals aceitos na run config Maven e o plugin que cada um usa. Todos sobem a aplicação:
+// "package" ficou de fora porque só compila e o passo 6 esperaria um servidor que nunca sobe.
+export const MAVEN_RUN_GOALS: Record<string, string> = {
   'wildfly:dev': 'wildfly-maven-plugin',
   'wildfly:run': 'wildfly-maven-plugin',
   'spring-boot:run': 'spring-boot-maven-plugin',
-  package: null,
 };
+
+// Projeto sem o plugin no pom: o Maven roda o plugin pelas coordenadas, contra um WildFly local
+// (wildflyPath). A 5.1.x ainda roda no Maven 3.6/3.8 das distribuições; a 6.x exige Maven 3.9.
+export const WILDFLY_PLUGIN_COORDINATES = 'org.wildfly.plugins:wildfly-maven-plugin:5.1.5.Final';
+export const WILDFLY_GOALS = ['wildfly:dev', 'wildfly:run'];
+
+// Item de env da run config: "CHAVE=valor" ou só "CHAVE" (o dev informa o valor na hora).
+export const RUN_ENV_ITEM_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*(=.*)?$/;
+// Porta publicada pelo compose: "porta-no-host:porta-no-container".
+export const PUBLISH_PATTERN = /^\d{2,5}:\d{2,5}$/;
 
 export const SDKMAN_VERSION_PATTERN = /^[0-9][A-Za-z0-9.+-]*$/;
 export const WILDFLY_VERSION_PATTERN = /^\d+\.\d+\.\d+\.Final$/;
@@ -118,9 +128,10 @@ export const CATALOG: Record<ActionType, CatalogEntry> = {
     params: [
       { name: 'file', required: true, kind: 'text', maxLength: 100 },
       { name: 'service', required: false, kind: 'pattern', pattern: COMPOSE_SERVICE_PATTERN },
+      { name: 'publish', required: false, kind: 'pattern', pattern: PUBLISH_PATTERN },
     ],
     verification: 'docker compose -f {file} ps mostra os serviços rodando',
-    description: 'Roda "docker compose -f <file> up -d" na raiz do projeto. file deve ser um dos composeFiles do projeto; service (opcional) sobe só aquele serviço (ex.: o banco).',
+    description: 'Roda "docker compose -f <file> up -d" na raiz do projeto. file deve ser um dos composeFiles do projeto; service (opcional) sobe só aquele serviço (ex.: o banco). publish (exige service) publica a porta do serviço em 127.0.0.1, como "3307:3306" (host:container), para a aplicação rodando fora do Docker alcançar o banco; o projeto não é alterado.',
   },
   'wildfly.download': {
     label: 'Baixar WildFly', requiresSudo: false, risk: 'baixo',
@@ -176,9 +187,10 @@ export const CATALOG: Record<ActionType, CatalogEntry> = {
       { name: 'goal', required: false, kind: 'enum', values: Object.keys(MAVEN_RUN_GOALS) },
       { name: 'module', required: false, kind: 'text', maxLength: 100 },
       { name: 'wildflyPath', required: false, kind: 'text', maxLength: 300 },
+      { name: 'env', required: false, kind: 'list' },
     ],
     verification: 'Run configuration aparece no IntelliJ',
-    description: 'kind=maven usa goal e module (ex.: wildfly:dev em sgn-web); kind=wildfly-local usa wildflyPath.',
+    description: 'kind=maven usa goal e module (ex.: wildfly:dev em sgn-web) e roda com o JDK do projeto. Com goal wildfly:dev ou wildfly:run e sem wildfly-maven-plugin no pom, informe wildflyPath: o app usa o plugin pelas coordenadas contra esse WildFly. env: variáveis de ambiente que a aplicação lê (ex.: DB_URL=jdbc:mysql://localhost:3307/app,DB_USER=app,DB_PASSWORD); chave sem valor é pedida ao dev, e chave de senha/token vai sempre sem valor. kind=wildfly-local usa wildflyPath.',
   },
   manual: {
     label: 'Passo manual', requiresSudo: false, risk: 'baixo',
@@ -196,6 +208,18 @@ export function paramValue(params: ActionParam[], name: string): string {
 
 export function listParam(params: ActionParam[], name: string): string[] {
   return paramValue(params, name).split(',').map((v) => v.trim()).filter(Boolean);
+}
+
+export interface RunEnvItem { key: string; value: string | null }
+
+// Itens do param env da run config. value null = o dev informa na hora.
+export function runEnvItems(params: ActionParam[]): RunEnvItem[] {
+  return listParam(params, 'env').map((item) => {
+    const separator = item.indexOf('=');
+    return separator < 0
+      ? { key: item, value: null }
+      : { key: item.slice(0, separator).trim(), value: item.slice(separator + 1).trim() };
+  });
 }
 
 export function describeVerification(action: ActionType, params: ActionParam[]): string {

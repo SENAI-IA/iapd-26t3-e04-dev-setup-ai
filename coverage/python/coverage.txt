@@ -2,7 +2,7 @@ Name                                  Stmts   Miss Branch BrPart  Cover
 -----------------------------------------------------------------------
 scripts/scan/collectors/__init__.py       0      0      0      0   100%
 scripts/scan/collectors/common.py        18      7      2      0    55%
-scripts/scan/collectors/intellij.py     162     73     60      7    51%
+scripts/scan/collectors/intellij.py     163     73     60      7    52%
 scripts/scan/collectors/jdks.py          32      6     10      2    81%
 scripts/scan/collectors/os_info.py       28      5      6      1    82%
 scripts/scan/collectors/ports.py          9      4      0      0    56%
@@ -10,7 +10,7 @@ scripts/scan/collectors/services.py      37     24     18      1    29%
 scripts/scan/collectors/tools.py         32     20      6      1    34%
 scripts/scan/collectors/wildfly.py       57      5     24      5    88%
 scripts/scan/ide_check.py                13     13      4      0     0%
-scripts/scan/project_reader.py          131     15     40     11    84%
+scripts/scan/project_reader.py          137     15     40     11    84%
 scripts/scan/scan.py                     30      2      4      1    91%
 -----------------------------------------------------------------------
-TOTAL                                   549    174    174     29    64%
+TOTAL                                   556    174    174     29    65%

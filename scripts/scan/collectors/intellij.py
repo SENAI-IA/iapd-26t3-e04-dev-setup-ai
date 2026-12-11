@@ -196,14 +196,17 @@ def check(project_path, home=None, root="/", proc_root="/proc"):
         "projectOpen": False,
         "mcp": "ide-closed",
         "mcpUrl": None,
+        "configDir": None,
     }
     if installed is None:
         return result
+    # Pasta de configuração da IDE (JDKs, servidores): o passo 5 confere nela os passos manuais.
+    result["configDir"] = config_dir(installed, home)
     result["supportsMcp"] = parse_version(installed["version"]) >= MIN_MCP_VERSION
     pids = find_ide_pids(installed["path"], proc_root)
     result["running"] = bool(pids)
     if result["running"]:
-        recent = os.path.join(config_dir(installed, home), "options/recentProjects.xml")
+        recent = os.path.join(result["configDir"], "options/recentProjects.xml")
         result["projectOpen"] = is_project_open(recent, project_path, home)
     if not result["supportsMcp"]:
         result["mcp"] = "unsupported-version"

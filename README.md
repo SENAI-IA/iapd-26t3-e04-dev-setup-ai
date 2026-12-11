@@ -103,8 +103,8 @@ Use o **Movie Catalog**, um catálogo de filmes em Java/Maven que roda com WildF
    ```
 
 2. No DevSetup AI, clique em **Selecionar pasta do projeto** e escolha `iapd-26t3-e04-movie-catalog`, onde ficam o `pom.xml` e o `compose.yaml`.
-3. Ao revisar o plano, confira se ele prevê subir os serviços com Docker Compose. Depois de executar o plano, use a etapa **Rodar no IntelliJ** para verificar se o catálogo está no ar.
-4. Clique em **Abrir no navegador** e confirme que a página do catálogo carregou. A porta padrão é `8084`. Em uma instalação nova, a página exibe seis filmes de exemplo com capas.
+3. Ao revisar o plano, confira se ele sobe só o banco com Docker Compose (com a porta publicada) e cria a run configuration `wildfly:dev` com o WildFly 42 baixado pelo app. A aplicação roda no IntelliJ, não num container. Depois de executar o plano, use a etapa **Rodar no IntelliJ** para verificar se o catálogo está no ar.
+4. Clique em **Abrir no navegador** e confirme que a página do catálogo carregou. Rodando pelo IntelliJ, o endereço é `http://localhost:8080/`. Em uma instalação nova, a página exibe seis filmes de exemplo com capas.
 
 ## Diagnóstico e testes
 

@@ -1,4 +1,4 @@
-# Leitura determinística do projeto (passo 4): pom.xml, .sdkmanrc, wrapper, compose, README.
+# Leitura determinística do projeto (passo 4): pom.xml, .sdkmanrc, wrapper, compose, Dockerfile, README.
 # Imprime {"facts": ..., "localDefaults": ...}. `facts` vai para a IA; `localDefaults` nunca.
 # Uso: python3 project_reader.py <pasta do projeto>
 import glob
@@ -14,6 +14,7 @@ MAX_STANDALONE_DEPTH = 4
 COMPOSE_NAMES = ("compose.yml", "compose.yaml", "docker-compose.yml", "docker-compose.yaml")
 JAVA_VERSION_KEYS = ("maven.compiler.release", "maven.compiler.source", "java.version")
 WILDFLY_VERSION_KEYS = ("wildfly.version", "version.wildfly", "version.server.wildfly")
+DOCKERFILE_WILDFLY = re.compile(r"^FROM\s+\S*wildfly:(\d+\.\d+\.\d+\.Final)", re.MULTILINE | re.IGNORECASE)
 SKIPPED_DIRS = {"target", "node_modules", ".git", ".idea"}
 
 
@@ -170,11 +171,20 @@ def _env_example(project):
     return list(values.keys()), sanitize_database_url(values.get("DATABASE_URL"))
 
 
+# Projeto que só roda em container (ex.: FROM quay.io/wildfly/wildfly:42.0.1.Final-jdk25): a versão
+# do WildFly está na imagem do Dockerfile, não no pom. Usada para baixar o mesmo WildFly localmente.
+def _dockerfile_wildfly_version(project):
+    match = DOCKERFILE_WILDFLY.search(_read_text(os.path.join(project, "Dockerfile")) or "")
+    return match.group(1) if match else None
+
+
 def read_project(project):
     env_keys, database_url = _env_example(project)
+    pom = read_pom(project)
+    pom["wildflyVersion"] = pom["wildflyVersion"] or _dockerfile_wildfly_version(project)
     facts = {
         "projectPath": project,
-        "pom": read_pom(project),
+        "pom": pom,
         "sdkmanrc": parse_key_values(_read_text(os.path.join(project, ".sdkmanrc"))),
         "mavenWrapper": _maven_wrapper(project),
         "composeFiles": _compose_files(project),

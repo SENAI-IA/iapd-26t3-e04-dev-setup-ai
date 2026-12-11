@@ -47,7 +47,7 @@ describe('App: fluxo completo do wizard', () => {
     await click('Salvar');
     expect(api.ai.saveSettings).toHaveBeenCalledWith({ providerId: 'gemini', model: '', apiKey: undefined });
     await click('Gerar plano');
-    expect(screen.getByText('Dados enviados para Google Gemini (tier gratuito)')).toBeTruthy();
+    expect(screen.getByText('Dados enviados para Google Gemini')).toBeTruthy();
     expect(screen.getByText(/2 trecho\(s\)/)).toBeTruthy();
     await click('Ver dados enviados');
     expect(screen.getByText('conteúdo enviado')).toBeTruthy();

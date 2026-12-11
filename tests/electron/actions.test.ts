@@ -6,13 +6,17 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProcessOptions, ProcessResult } from '../../electron/services/execution/process';
 import type { ExecContext } from '../../electron/services/execution/actions/types';
-import { makeStep } from '../fixtures';
+import type { EnvField } from '../../shared/execution';
+import type { ProjectFacts } from '../../shared/project';
+import { makeFacts, makeStep } from '../fixtures';
 
 const sim = vi.hoisted(() => ({
   started: [] as Omit<ProcessOptions, 'onLine'>[],
   result: { exitCode: 0, lastLines: [], cancelled: false, timedOut: false, spawnError: null } as ProcessResult,
   quick: (_file: string, _args: string[]) => ({ code: 0 as number | null, output: '' }),
   mcp: vi.fn(),
+  facts: null as ProjectFacts | null,
+  configDir: null as string | null,
 }));
 
 vi.mock('../../electron/services/execution/process', () => ({
@@ -24,11 +28,15 @@ vi.mock('../../electron/services/execution/process', () => ({
   runQuick: async (file: string, args: string[]) => sim.quick(file, args),
 }));
 vi.mock('../../electron/services/execution/mcpClient', () => ({ callMcpTool: sim.mcp }));
-vi.mock('../../electron/services/plan/facts', () => ({ getLocalDefaults: () => ({ databaseUrl: 'postgres://localhost/db' }) }));
+vi.mock('../../electron/services/ide', () => ({ getLastIdeCheck: () => ({ configDir: sim.configDir }) }));
+vi.mock('../../electron/services/plan/facts', () => ({
+  getLocalDefaults: () => ({ databaseUrl: 'postgres://localhost/db' }),
+  getLastFacts: () => sim.facts,
+}));
 
 const { ACTION_HANDLERS } = await import('../../electron/services/execution/actions');
 const { toRunResult } = await import('../../electron/services/execution/actions/types');
-const { mavenCommand } = await import('../../electron/services/execution/actions/ide');
+const { mavenCommand, SETTINGS_WAIT_MS } = await import('../../electron/services/execution/actions/ide');
 
 let tmp: string;
 let ctx: ExecContext & { lines: string[]; confirms: string[]; sudo: string[] };
@@ -43,6 +51,9 @@ beforeEach(() => {
   sim.result = { exitCode: 0, lastLines: [], cancelled: false, timedOut: false, spawnError: null };
   sim.quick = () => ({ code: 0, output: '' });
   sim.mcp.mockReset();
+  sim.facts = null;
+  sim.configDir = path.join(home, '.config/JetBrains/IntelliJIdea2025.2');
+  fs.mkdirSync(path.join(sim.configDir, 'options'), { recursive: true });
   const lines: string[] = [];
   const confirms: string[] = [];
   const sudo: string[] = [];
@@ -216,30 +227,142 @@ describe('docker compose', () => {
     sim.quick = (_file, args) => ({ code: 0, output: args.includes('ps') ? 'db' : 'db\napp' });
     expect(await check(makeStep('c', 'docker.composeUp', { file: 'docker-compose.yml' }))).toBe(false);
   });
+
+  it('publica a porta do serviço por um compose extra, sem mexer no do projeto', async () => {
+    fs.writeFileSync(path.join(ctx.projectPath, 'docker-compose.yml'), 'services: {}');
+    const step = makeStep('c', 'docker.composeUp', { file: 'docker-compose.yml', service: 'db', publish: '3307:3306' });
+    expect(await run(step)).toEqual({ ok: true });
+    const args = sim.started[0].args;
+    const override = args[args.indexOf('-f', 2) + 1];
+    expect(fs.readFileSync(override, 'utf-8')).toContain('- "127.0.0.1:3307:3306"');
+    expect(fs.readFileSync(path.join(ctx.projectPath, 'docker-compose.yml'), 'utf-8')).toBe('services: {}');
+  });
+
+  it('com publish, só está pronto se a porta já estiver publicada', async () => {
+    fs.writeFileSync(path.join(ctx.projectPath, 'docker-compose.yml'), 'services: {}');
+    const step = makeStep('c', 'docker.composeUp', { file: 'docker-compose.yml', service: 'db', publish: '3307:3306' });
+    sim.quick = (_file, args) => ({ code: args.includes('port') ? 1 : 0, output: 'db' });
+    expect(await check(step)).toBe(false);
+    sim.quick = (_file, args) => ({ code: 0, output: args.includes('port') ? '127.0.0.1:3307' : 'db' });
+    expect(await check(step)).toBe(true);
+  });
 });
 
+// O que o IntelliJ grava quando o dev conclui o passo manual na IDE.
+function ideSetsProjectJdk(jdkHome: string) {
+  fs.mkdirSync(path.join(ctx.projectPath, '.idea'), { recursive: true });
+  fs.writeFileSync(path.join(ctx.projectPath, '.idea/misc.xml'),
+    '<project><component name="ProjectRootManager" version="2" project-jdk-name="temurin-21" project-jdk-type="JavaSDK" /></project>');
+  fs.writeFileSync(path.join(sim.configDir!, 'options/jdk.table.xml'),
+    `<application><component name="ProjectJdkTable"><jdk version="2"><name value="temurin-21" /><homePath value="${jdkHome.replace(ctx.home, '$USER_HOME$')}" /></jdk></component></application>`);
+}
+
+function ideRegistersServer(name: string, serverHome: string) {
+  fs.writeFileSync(path.join(sim.configDir!, 'options/javaeeAppServers.xml'),
+    `<application><component name="AppserversManager"><ServerDK NAME="${name}"><DATA><option name="HOME" value="${serverHome}" /></DATA></ServerDK></component></application>`);
+}
+
+// Roda o passo deixando o tempo de espera pela gravação da IDE passar na hora.
+async function runWaitingIde(step: ReturnType<typeof makeStep>) {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+  try {
+    const result = run(step);
+    await vi.advanceTimersByTimeAsync(SETTINGS_WAIT_MS + 1_000);
+    return await result;
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 describe('IntelliJ e passos manuais', () => {
-  it('pede confirmação para JDK e passo manual', async () => {
-    await run(makeStep('j', 'ide.setProjectJdk', { jdkPath: '/opt/jdk' }));
-    await run(makeStep('m', 'manual', { instruction: 'Ligue a VPN' }));
-    expect(ctx.confirms).toEqual([expect.stringContaining('/opt/jdk'), 'Ligue a VPN']);
+  it('passo manual livre só pede confirmação', async () => {
+    expect(await run(makeStep('m', 'manual', { instruction: 'Ligue a VPN' }))).toEqual({ ok: true });
+    expect(ctx.confirms).toEqual(['Ligue a VPN']);
+  });
+
+  it('JDK do projeto: confere na IDE depois do Feito', async () => {
+    const jdk = path.join(ctx.home, '.sdkman/candidates/java/21.0.2-tem');
+    const step = makeStep('j', 'ide.setProjectJdk', { jdkPath: jdk });
+    expect(await check(step)).toBe(false);
+    ctx.requestConfirm = async (instruction) => { ctx.confirms.push(instruction); ideSetsProjectJdk(jdk); };
+    expect(await run(step)).toEqual({ ok: true });
+    expect(ctx.confirms[0]).toContain(jdk);
+    expect(await check(step)).toBe(true);
+  });
+
+  it('JDK do projeto: Feito sem ter feito falha com instrução para reexecutar', async () => {
+    const step = makeStep('j', 'ide.setProjectJdk', { jdkPath: '/opt/jdk-21' });
+    expect(await runWaitingIde(step)).toMatchObject({ ok: false, message: expect.stringContaining('/opt/jdk-21') });
+    ideSetsProjectJdk('/opt/jdk-17');
+    expect(await runWaitingIde(step)).toMatchObject({ ok: false });
+  });
+
+  it('sem a pasta de configuração da IDE, pede para verificar o passo 2', async () => {
+    sim.configDir = null;
+    expect(await run(makeStep('j', 'ide.setProjectJdk', { jdkPath: '/opt/jdk' }))).toMatchObject({ ok: false, message: expect.stringContaining('passo 2') });
+    expect(await run(makeStep('r', 'ide.createRunConfig', { kind: 'wildfly-local', wildflyPath: '/srv/wf' }))).toMatchObject({ ok: false });
+    expect(ctx.confirms).toEqual([]);
   });
 
   it('grava a run config Maven pelo MCP', async () => {
     sim.mcp.mockResolvedValue({ ok: true, text: '' });
+    sim.facts = makeFacts();
     const step = makeStep('r', 'ide.createRunConfig', { kind: 'maven', goal: 'wildfly:dev', module: 'sgn-web' });
     expect(await run(step)).toEqual({ ok: true });
     const [tool, args] = sim.mcp.mock.calls[0];
     expect(tool).toBe('create_new_file');
     expect(args.pathInProject).toBe('.run/DevSetup - wildfly_dev (sgn-web).run.xml');
     expect(args.text).toContain('<option value="-pl" />');
+    expect(args.text).toContain('<option value="wildfly:dev" />');
+    expect(args.text).toContain('#USE_PROJECT_JDK');
   });
 
-  it('run config WildFly pede o servidor na IDE e repassa falha do MCP', async () => {
-    sim.mcp.mockResolvedValue({ ok: false, message: 'MCP fora' });
+  it('sem plugin no pom: usa as coordenadas do plugin, o WildFly local e as variáveis da aplicação', async () => {
+    sim.mcp.mockResolvedValue({ ok: true, text: '' });
+    sim.facts = makeFacts({
+      pom: { ...makeFacts().pom, modules: [], plugins: [] },
+      composeFiles: [{ name: 'compose.yaml', excerpt: '' }],
+    });
+    fs.writeFileSync(path.join(ctx.projectPath, 'compose.yaml'), 'environment:\n  DB_PASSWORD: ${MYSQL_PASSWORD:-local_pw}\n');
+    const asked: EnvField[] = [];
+    ctx.requestEnv = async (fields) => { asked.push(...fields); return { DB_PASSWORD: 'p&"<' }; };
+    const step = makeStep('r', 'ide.createRunConfig', {
+      kind: 'maven', goal: 'wildfly:dev', wildflyPath: '/srv/wildfly-42.0.1.Final', env: 'DB_URL=jdbc:mysql://localhost:3307/app,DB_PASSWORD',
+    });
+    expect(await run(step)).toEqual({ ok: true });
+    const xml: string = sim.mcp.mock.calls[0][1].text;
+    expect(xml).toContain('<option value="clean" />');
+    expect(xml).toContain('<option value="org.wildfly.plugins:wildfly-maven-plugin:5.1.5.Final:dev" />');
+    expect(xml).toContain('<entry key="jboss-as.home" value="/srv/wildfly-42.0.1.Final" />');
+    expect(xml).toContain('<entry key="DB_URL" value="jdbc:mysql://localhost:3307/app" />');
+    expect(xml).toContain('<entry key="DB_PASSWORD" value="p&amp;&quot;&lt;" />');
+    // A senha é pedida ao dev, já preenchida com o padrão do compose do projeto.
+    expect(asked).toEqual([{ key: 'DB_PASSWORD', secret: true, defaultValue: 'local_pw' }]);
+    expect(fs.readFileSync(path.join(ctx.projectPath, '.gitignore'), 'utf-8')).toContain('.run/DevSetup*');
+  });
+
+  it('run config WildFly: confere o servidor cadastrado e usa o nome real dele', async () => {
+    sim.mcp.mockResolvedValue({ ok: true, text: '' });
     const step = makeStep('r', 'ide.createRunConfig', { kind: 'wildfly-local', wildflyPath: '/srv/wildfly-27.0.1.Final' });
-    expect(await run(step)).toEqual({ ok: false, message: 'MCP fora' });
+    ctx.requestConfirm = async (instruction) => { ctx.confirms.push(instruction); ideRegistersServer('Meu WildFly', '/srv/wildfly-27.0.1.Final/'); };
+    expect(await run(step)).toEqual({ ok: true });
     expect(ctx.confirms[0]).toContain('DevSetup wildfly-27.0.1.Final');
+    expect(sim.mcp.mock.calls[0][1].text).toContain('APPLICATION_SERVER_NAME="Meu WildFly"');
+  });
+
+  it('run config WildFly: servidor já cadastrado não pede nada', async () => {
+    sim.mcp.mockResolvedValue({ ok: false, message: 'MCP fora' });
+    ideRegistersServer('JBoss/WildFly 27', '$USER_HOME$/wf27');
+    fs.mkdirSync(path.join(ctx.home, 'wf27'));
+    const step = makeStep('r', 'ide.createRunConfig', { kind: 'wildfly-local', wildflyPath: path.join(ctx.home, 'wf27') });
+    expect(await run(step)).toEqual({ ok: false, message: 'MCP fora' });
+    expect(ctx.confirms).toEqual([]);
+  });
+
+  it('run config WildFly: Feito sem cadastrar o servidor falha e não grava nada', async () => {
+    const step = makeStep('r', 'ide.createRunConfig', { kind: 'wildfly-local', wildflyPath: '/srv/wildfly-27.0.1.Final' });
+    expect(await runWaitingIde(step)).toMatchObject({ ok: false, message: expect.stringContaining('Application Servers') });
+    expect(sim.mcp).not.toHaveBeenCalled();
   });
 
   it('verifica se a run config já existe', async () => {
@@ -270,5 +393,27 @@ describe('wildfly.download', () => {
     expect(await run(step)).toMatchObject({ ok: false, message: expect.stringContaining('SHA-1') });
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 404 })));
     expect(await run(step)).toMatchObject({ ok: false });
+  });
+});
+
+describe('mavenRun (valores do compose e da run config)', async () => {
+  const { composeValue, readRunConfigEnv } = await import('../../electron/services/execution/actions/mavenRun');
+
+  it('lê valor literal ou o padrão de ${VAR:-x}, preferindo o VAR do .env', () => {
+    const compose = 'environment:\n  DB_USER: movie\n  DB_PASSWORD: ${MYSQL_PASSWORD:-local_pw}\n  - TOKEN=${SEM_PADRAO}\n  DB_URL: jdbc:${X}/y\n';
+    expect(composeValue(ctx, [compose], 'DB_USER')).toBe('movie');
+    expect(composeValue(ctx, [compose], 'DB_PASSWORD')).toBe('local_pw');
+    expect(composeValue(ctx, [compose], 'TOKEN')).toBeNull();
+    expect(composeValue(ctx, [compose], 'DB_URL')).toBeNull();
+    expect(composeValue(ctx, [compose], 'AUSENTE')).toBeNull();
+    fs.writeFileSync(path.join(ctx.projectPath, '.env'), 'MYSQL_PASSWORD="do env"\n');
+    expect(composeValue(ctx, [compose], 'DB_PASSWORD')).toBe('do env');
+  });
+
+  it('lê as variáveis gravadas no .run.xml e devolve vazio sem arquivo', () => {
+    const file = path.join(ctx.projectPath, 'cfg.run.xml');
+    fs.writeFileSync(file, '<option name="environmentProperties">\n<map>\n<entry key="A" value="x&amp;&quot;y" />\n</map>\n</option>');
+    expect(readRunConfigEnv(file)).toEqual({ A: 'x&"y' });
+    expect(readRunConfigEnv(path.join(ctx.projectPath, 'nao-existe.xml'))).toEqual({});
   });
 });

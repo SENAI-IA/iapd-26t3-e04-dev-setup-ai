@@ -78,8 +78,11 @@ describe('validatePlan', () => {
       step('sdkman.install', { candidate: 'java', version: '99.0.0-tem' }),
       step('ide.createRunConfig', { kind: 'wildfly-local', wildflyPath: '/opt/wildfly' }),
       step('ide.createRunConfig', { kind: 'maven', module: 'sgn-web' }),
-      step('ide.createRunConfig', { kind: 'maven', goal: 'package', module: 'inexistente' }),
+      step('ide.createRunConfig', { kind: 'maven', goal: 'wildfly:dev', module: 'inexistente' }),
       step('ide.createRunConfig', { kind: 'maven', goal: 'spring-boot:run' }),
+      step('ide.createRunConfig', { kind: 'maven', goal: 'package' }),
+      step('ide.createRunConfig', { kind: 'maven', goal: 'wildfly:dev' }),
+      step('docker.composeUp', { file: 'docker-compose.yml', publish: '3307:3306' }),
     ));
     expect(errors).toEqual([
       'passo 1: chaves fora do .env.example: SECRET_X',
@@ -88,9 +91,27 @@ describe('validatePlan', () => {
       'passo 4: compose "outro.yml" não está entre os arquivos do projeto',
       'passo 5: versão "99.0.0-tem" não existe no SDKMAN',
       'passo 6: WildFly "/opt/wildfly" não existe na varredura nem é baixado antes',
-      'passo 7: run config maven precisa de goal',
+      'passo 7: run config maven precisa de goal que sobe a aplicação: wildfly:dev, wildfly:run, spring-boot:run',
       'passo 8: módulo "inexistente" não existe no pom.xml',
       'passo 9: goal spring-boot:run exige spring-boot-maven-plugin no módulo raiz',
+      'passo 10: valor "package" não permitido para goal',
+      'passo 10: run config maven precisa de goal que sobe a aplicação: wildfly:dev, wildfly:run, spring-boot:run',
+      'passo 11: goal wildfly:dev exige wildfly-maven-plugin no módulo raiz (ou informe wildflyPath de um WildFly local)',
+      'passo 12: publish exige service (a porta é de um serviço só)',
+    ]);
+  });
+
+  it('modo local: wildfly:dev sem plugin vale com um WildFly baixado antes, e senha nunca vem com valor', () => {
+    const wildflyPath = `${HOME}/dev/server/wildfly-42.0.1.Final`;
+    const local = (env: string) => plan(
+      step('wildfly.download', { version: '42.0.1.Final' }),
+      step('docker.composeUp', { file: 'docker-compose.yml', service: 'db', publish: '3307:3306' }),
+      step('ide.createRunConfig', { kind: 'maven', goal: 'wildfly:dev', wildflyPath, env }),
+    );
+    expect(validatePlan(local('DB_URL=jdbc:mysql://localhost:3307/app,DB_USER=app,DB_PASSWORD'), ctx).ok).toBe(true);
+    expect(errorsOf(local('DB_PASSWORD=segredo,1X=y'))).toEqual([
+      'passo 3: env DB_PASSWORD é segredo: mande só a chave, sem valor',
+      'passo 3: item de env inválido: "1X=y"',
     ]);
   });
 

@@ -61,6 +61,15 @@ class ProjectReaderTest(unittest.TestCase):
         self.assertIn("mvnw", facts["missing"])
         self.assertIsNone(facts["readme"])
 
+    def test_versao_do_wildfly_vem_do_dockerfile_quando_o_pom_nao_tem(self):
+        write(os.path.join(self.project, "pom.xml"), "<project><packaging>war</packaging></project>")
+        write(os.path.join(self.project, "Dockerfile"),
+              "FROM maven:3.9 AS build\nFROM quay.io/wildfly/wildfly:42.0.1.Final-jdk25\n")
+        self.assertEqual(project_reader.read_project(self.project)["facts"]["pom"]["wildflyVersion"], "42.0.1.Final")
+        # A versão do pom tem prioridade sobre a imagem.
+        write(os.path.join(self.project, "pom.xml"), ROOT_POM)
+        self.assertEqual(project_reader.read_project(self.project)["facts"]["pom"]["wildflyVersion"], "39.0.1.Final")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -83,6 +83,13 @@ mode, porque ele libera qualquer cliente MCP local.
 | Spring Boot (`spring-boot:run`) | `Started <App> in` | `APPLICATION FAILED TO START`, `BUILD FAILURE` | `Tomcat started on port <porta> ... context path '<contexto>'` |
 
 Em todos: processo encerrado antes de "subiu" = falha; `RUN_TIMEOUT_MS = 10 * 60_000`.
+`BUILD SUCCESS` antes de "subiu" também é falha imediata: o goal só compila (antes, o passo
+ficava 10 minutos esperando). Com servidor no ar, `BUILD SUCCESS` só aparece quando ele para.
+WildFly: `WFLYSRV0021`/`WFLYCTL0080` (deploy desfeito) são falha. O contexto `/` conta como da
+aplicação (o WildFly 42 só o registra ao implantar um WAR com `context-root /`); só
+`/wildfly-services` é ignorado. Se o WildFly subiu e, passado `CONTEXT_GRACE_MS`, nenhum
+contexto foi registrado, é falha de implantação: testar a URL daria a página de boas-vindas
+do próprio servidor como "no ar" (`probeDecision` em `readiness.ts`).
 `WFLYSRV0025` foi conferido num log real do WildFly 39.0.1; os demais códigos são os
 documentados `[A VALIDAR]` com o sgn3 (task 4.1).
 
@@ -92,8 +99,9 @@ conta como no ar (aplicações com login respondem 302/401). Só `localhost` é 
 inclusive no "Abrir no navegador".
 
 **DD-5 — Fallback sem MCP.** Só para run config `maven`: `process.ts` (spec 05) roda
-`./mvnw <goal> -pl <module>` e as regras do DD-3 leem o stdout. A tela avisa que a
-aplicação roda fora da IDE e oferece "Parar".
+a mesma linha da run config (`mavenCommandLine` de `actions/mavenRun.ts`: goals, `-pl` e
+`-D`), com as variáveis lidas do `environmentProperties` do `.run.xml`, e as regras do DD-3
+leem o stdout. A tela avisa que a aplicação roda fora da IDE e oferece "Parar".
 
 **DD-6 — Reexecução.** O MCP não tem tool para parar um run. A tela pede "Clique em Stop no
 IntelliJ" e o app espera a porta HTTP ficar livre, com timeout de 2 min.

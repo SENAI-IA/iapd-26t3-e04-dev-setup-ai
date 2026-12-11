@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildLogExcerpt } from '../../electron/services/fix/logExcerpt';
 import { invalidInput, isId, isIdList, isStringRecord } from '../../electron/ipc/inputValidation';
 import { candidatePorts, composeFileName, parseComposePs } from '../../electron/services/run/compose';
-import { applicationUrl, emptyReadiness, feedLine } from '../../electron/services/run/readiness';
+import { applicationUrl, BUILD_ONLY_MESSAGE, emptyReadiness, feedLine, probeDecision } from '../../electron/services/run/readiness';
 import { maskSecrets, maskSecretsCounting, rememberSecrets } from '../../electron/services/secrets';
 import { isIdeCheckResult, isProjectReaderOutput, isScanResult } from '../../electron/services/validation';
 import { buildPlanSteps } from '../../electron/services/plan/planBuilder';
@@ -100,6 +100,37 @@ describe('readiness', () => {
     feedLine(state, "Tomcat started on port 9000 (http) with context path '/api'", 1);
     feedLine(state, 'Started App in 3.2 seconds', 2);
     expect(applicationUrl(state)).toBe('http://localhost:9000/api');
+  });
+
+  it('BUILD SUCCESS sem servidor é goal que só compila; depois do servidor, é só o fim dele', () => {
+    const buildOnly = emptyReadiness();
+    feedLine(buildOnly, '[INFO] BUILD SUCCESS', 1);
+    expect(buildOnly.failure).toBe(BUILD_ONLY_MESSAGE);
+    const server = emptyReadiness();
+    feedLine(server, 'WFLYSRV0025: WildFly started', 1);
+    feedLine(server, '[INFO] BUILD SUCCESS', 2);
+    expect(server.failure).toBeNull();
+  });
+
+  it('aplicação na raiz conta como contexto; deploy que falhou é falha', () => {
+    const state = emptyReadiness();
+    feedLine(state, "WFLYUT0021: Registered web context: '/' for server 'default-server'", 1);
+    expect(state.contexts).toEqual(['/']);
+    feedLine(state, 'WFLYSRV0021: Deploy of deployment "app.war" was rolled back', 2);
+    expect(state.failure).toBe('A implantação da aplicação no WildFly falhou.');
+  });
+
+  it('probeDecision: testa com contexto; WildFly vazio depois da espera não é aplicação no ar', () => {
+    const state = emptyReadiness();
+    expect(probeDecision(state, 0, 60)).toBe('wait');
+    feedLine(state, 'WFLYSRV0025: WildFly started', 100);
+    expect(probeDecision(state, 150, 60)).toBe('wait');
+    expect(probeDecision(state, 200, 60)).toBe('no-deployment');
+    feedLine(state, "WFLYUT0021: Registered web context: '/app'", 210);
+    expect(probeDecision(state, 210, 60)).toBe('probe');
+    const spring = emptyReadiness();
+    feedLine(spring, 'Started App in 3.2 seconds', 100);
+    expect(probeDecision(spring, 200, 60)).toBe('probe');
   });
 });
 

@@ -20,8 +20,11 @@ const env = vi.hoisted(() => {
     openPath: vi.fn(),
     openExternal: vi.fn(),
     spawn: vi.fn(() => ({ unref: vi.fn() })),
+    mcp: vi.fn(async (..._args: unknown[]) => ({ ok: true, text: '{"modules":[]}' }) as { ok: boolean; text?: string; message?: string }),
   };
 });
+
+vi.mock('../../electron/services/execution/mcpClient', () => ({ callMcpTool: env.mcp }));
 
 vi.mock('electron', () => ({
   app: { getPath: () => env.userData, getAppPath: () => '/app/app.asar' },
@@ -208,6 +211,21 @@ describe('fluxo do main: projeto → IntelliJ → varredura → plano → execu�
     expect(ide.openProjectInIde()).toMatchObject({ error: 'launch-failed' });
   });
 
+  it('com o MCP ativo, a IDE decide se o projeto está aberto (o recentProjects.xml pode estar velho)', async () => {
+    env.python['ide_check.py'] = ok(makeIde({ projectPath, projectOpen: true }));
+    env.mcp.mockResolvedValueOnce({ ok: false, message: 'doesn\'t correspond to any open project' });
+    expect(await ide.checkIde()).toMatchObject({ ok: true, data: { projectOpen: false } });
+    expect(env.mcp).toHaveBeenLastCalledWith('get_project_modules', { projectPath }, expect.any(Number));
+
+    env.python['ide_check.py'] = ok(makeIde({ projectPath, projectOpen: false }));
+    expect(await ide.checkIde()).toMatchObject({ ok: true, data: { projectOpen: true } });
+
+    env.mcp.mockClear();
+    env.python['ide_check.py'] = ok(makeIde({ projectPath, projectOpen: true, mcp: 'inactive', mcpUrl: null }));
+    expect(await ide.checkIde()).toMatchObject({ ok: true, data: { projectOpen: true } });
+    expect(env.mcp).not.toHaveBeenCalled();
+  });
+
   it('gera o plano depois do consentimento e aprova só os passos marcados', async () => {
     env.python['scan.py'] = ok(makeScan());
     env.python['project_reader.py'] = ok({ facts: makeFacts({ projectPath }), localDefaults: { databaseUrl: 'postgres://localhost/db' } });
@@ -216,7 +234,7 @@ describe('fluxo do main: projeto → IntelliJ → varredura → plano → execu�
     expect(await plan.generatePlan()).toMatchObject({ error: 'no-settings' });
 
     const preview = await plan.previewPlanPayload();
-    expect(preview.ok && preview.preview.providerLabel).toBe('Google Gemini (tier gratuito)');
+    expect(preview.ok && preview.preview.providerLabel).toBe('Google Gemini');
     expect(facts.getLocalDefaults().databaseUrl).toBe('postgres://localhost/db');
     expect(facts.getLastFacts()?.projectPath).toBe(projectPath);
 

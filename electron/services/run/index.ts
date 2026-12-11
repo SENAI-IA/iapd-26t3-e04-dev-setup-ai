@@ -1,20 +1,23 @@
 // Passo 6: roda a run config pelo MCP do IntelliJ (ou pelo terminal, se o MCP falhar),
 // acompanha o log e decide por regra se a aplicação subiu.
+import path from 'node:path';
 import { shell } from 'electron';
 import { paramValue, runConfigName } from '../../../shared/catalog';
 import type { PlanStep } from '../../../shared/plan';
 import type { RunCommandResponse, RunEvent, RunFailure, RunOutcome } from '../../../shared/run';
 import { mavenCommand } from '../execution/actions/ide';
+import { mavenCommandLine, mavenInvocation, readRunConfigEnv, runConfigFile } from '../execution/actions/mavenRun';
 import { callMcpTool } from '../execution/mcpClient';
 import { startProcess, type RunningProcess } from '../execution/process';
 import { appendJsonLine, timestampedName } from '../logs';
 import { getSetupPlan } from '../plan';
+import { getLastFacts } from '../plan/facts';
 import { getSelectedProjectPath } from '../project';
 import { maskSecrets } from '../secrets';
 import { checkComposeApp, composeFileName } from './compose';
 import { isLocalUrl, isPortInUse, probeUrl, waitPortFree } from './httpProbe';
 import { tailFile } from './logTail';
-import { applicationUrl, emptyReadiness, feedLine } from './readiness';
+import { applicationUrl, emptyReadiness, feedLine, NO_DEPLOYMENT_MESSAGE, probeDecision } from './readiness';
 
 const RUN_TIMEOUT_MS = 10 * 60_000;
 const CONTEXT_GRACE_MS = 60_000;
@@ -86,9 +89,12 @@ function watch(subscribe: (onLine: (line: string) => void) => () => void, viaTer
       if (elapsed > RUN_TIMEOUT_MS) {
         return done(failure('timeout', 'A aplicação não subiu em 10 minutos.'));
       }
-      const readyToProbe = state.startedAt !== null && (state.contexts.length > 0 || Date.now() - state.startedAt > CONTEXT_GRACE_MS);
-      if (!readyToProbe) {
+      const decision = probeDecision(state, Date.now(), CONTEXT_GRACE_MS);
+      if (decision === 'wait') {
         return;
+      }
+      if (decision === 'no-deployment') {
+        return done(failure('deploy-error', NO_DEPLOYMENT_MESSAGE));
       }
       clearInterval(timer);
       lastPort = state.port;
@@ -194,11 +200,11 @@ export async function startRunInTerminal(): Promise<RunCommandResponse> {
   if (!prepared.ok) {
     return prepared;
   }
-  const module = paramValue(step.params, 'module');
   const command = mavenCommand(projectPath, true);
-  const args = [...command.prefix, '-B', paramValue(step.params, 'goal'), ...(module ? ['-pl', module] : [])];
+  const args = [...command.prefix, '-B', ...mavenCommandLine(mavenInvocation(step.params, getLastFacts()))];
+  const env = { ...process.env, ...readRunConfigEnv(path.join(projectPath, runConfigFile(runConfigName(step.params)))) };
   const subscribe = (onLine: (line: string) => void) => {
-    terminal = startProcess({ file: command.file, args, cwd: projectPath, timeoutMs: 24 * 60 * 60_000, onLine });
+    terminal = startProcess({ file: command.file, args, cwd: projectPath, env, timeoutMs: 24 * 60 * 60_000, onLine });
     void terminal.done.then((result) => onLine(`Process finished with exit code ${result.exitCode ?? -1}`));
     return () => undefined;
   };

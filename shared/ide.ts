@@ -22,6 +22,7 @@ export interface IdeCheckResult {
   projectOpen: boolean;
   mcp: McpStatus;
   mcpUrl: string | null;
+  configDir: string | null;            // ~/.config/JetBrains/<Produto><Versão>; null sem IntelliJ
 }
 
 export type IdeCheckResponse =

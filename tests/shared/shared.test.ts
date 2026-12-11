@@ -1,7 +1,7 @@
 // Testes do contrato compartilhado: catálogo, dependências do plano, lista de passos e base do plano.
 import { describe, expect, it } from 'vitest';
 import {
-  CATALOG, MAVEN_ARTIFACT_PATTERN, describeVerification, listParam, paramValue, runConfigName,
+  CATALOG, MAVEN_ARTIFACT_PATTERN, describeVerification, listParam, paramValue, runConfigName, runEnvItems,
 } from '../../shared/catalog';
 import { planBasis } from '../../shared/plan';
 import { findDependencyWarnings } from '../../shared/planDependencies';
@@ -17,6 +17,13 @@ describe('catalog', () => {
 
   it('separa lista por vírgula ignorando itens vazios', () => {
     expect(listParam(params({ keys: 'A, B,,C ' }), 'keys')).toEqual(['A', 'B', 'C']);
+  });
+
+  it('lê as variáveis da run config: valor depois do primeiro "=", sem valor = o dev informa', () => {
+    expect(runEnvItems(params({ env: 'DB_URL=jdbc:mysql://h:3307/a?x=1, DB_PASSWORD' }))).toEqual([
+      { key: 'DB_URL', value: 'jdbc:mysql://h:3307/a?x=1' },
+      { key: 'DB_PASSWORD', value: null },
+    ]);
   });
 
   it('troca {param} pelo valor no texto de verificação', () => {

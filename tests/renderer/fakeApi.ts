@@ -34,7 +34,7 @@ export const STEP_FIX_PLAN: GeneratedPlan = {
 };
 
 export const PREVIEW = {
-  providerLabel: 'Google Gemini (tier gratuito)', usesDataForTraining: true,
+  providerLabel: 'Google Gemini', usesDataForTraining: true,
   items: ['Fatos do pom.xml'], maskedCount: 2, payload: 'conteúdo enviado',
 };
 

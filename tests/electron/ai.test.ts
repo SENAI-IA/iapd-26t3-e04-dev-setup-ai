@@ -129,7 +129,8 @@ describe('planPrompt', () => {
     expect(system).toContain('jdkPath (opcional): texto até 300 caracteres');
     expect(system).toContain('keys: lista separada por vírgula');
     expect(system).toContain('useWrapper: "true" ou "false"');
-    expect(system).toContain('wildfly:dev (exige wildfly-maven-plugin)');
+    expect(system).toContain('wildfly:dev (usa wildfly-maven-plugin)');
+    expect(system).not.toContain('package (');
   });
 
   it('mascara segredos do README e do compose e conta quantos', () => {

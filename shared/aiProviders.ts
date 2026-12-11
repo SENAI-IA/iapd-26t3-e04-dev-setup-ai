@@ -29,7 +29,7 @@ export const DEFAULT_AI_PROVIDER: AiProviderId = 'gemini';
 
 export const AI_PROVIDER_PRESETS: Record<AiProviderId, AiProviderPreset> = {
   gemini: {
-    label: 'Google Gemini (tier gratuito)',
+    label: 'Google Gemini',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     defaultModel: 'gemini-3.8-flash',
     apiKeyUrl: 'https://aistudio.google.com/apikey',

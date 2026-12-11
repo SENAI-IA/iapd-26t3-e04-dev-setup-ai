@@ -26,6 +26,16 @@ function readEnvLines(ctx: ExecContext): string[] {
 
 const keyOf = (line: string) => line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=/)?.[1] ?? null;
 
+// Valor de uma chave no .env do projeto, desfazendo as aspas que formatValue põe.
+export function readEnvValue(ctx: ExecContext, key: string): string | null {
+  const line = readEnvLines(ctx).find((l) => keyOf(l) === key);
+  if (line === undefined) {
+    return null;
+  }
+  const raw = line.slice(line.indexOf('=') + 1).trim();
+  return /^".*"$/.test(raw) ? raw.slice(1, -1).replace(/\\(["\\])/g, '$1') : raw;
+}
+
 function formatValue(value: string): string {
   return /[\s#"']/.test(value) ? `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"` : value;
 }
@@ -35,21 +45,23 @@ function writeEnv(ctx: ExecContext, lines: string[]): void {
   fs.chmodSync(envPath(ctx), 0o600);
 }
 
-function isGitignored(ctx: ExecContext): boolean {
+// Entrada exata do .gitignore, com ou sem "/" na frente (ex.: ".env" ou ".run/DevSetup*").
+function isGitignored(ctx: ExecContext, entry: string): boolean {
   try {
     return fs.readFileSync(path.join(ctx.projectPath, GITIGNORE_FILE), 'utf-8')
-      .split('\n').some((line) => /^\/?\.env(\s|$)/.test(line.trim()));
+      .split('\n').some((line) => line.trim().replace(/^\//, '').split(/\s/)[0] === entry);
   } catch {
     return false;
   }
 }
 
-function ensureGitignored(ctx: ExecContext): void {
-  if (isGitignored(ctx)) {
+// Arquivo com credencial local nunca vai para o Git do projeto.
+export function ensureGitignored(ctx: ExecContext, entry: string): void {
+  if (isGitignored(ctx, entry)) {
     return;
   }
-  fs.appendFileSync(path.join(ctx.projectPath, GITIGNORE_FILE), '\n# Credenciais locais (DevSetup AI)\n.env\n');
-  ctx.output('Aviso: .env foi adicionado ao .gitignore do projeto.');
+  fs.appendFileSync(path.join(ctx.projectPath, GITIGNORE_FILE), `\n# Credenciais locais (DevSetup AI)\n${entry}\n`);
+  ctx.output(`Aviso: ${entry} foi adicionado ao .gitignore do projeto.`);
 }
 
 function fieldsFor(step: PlanStep, withDefaults: boolean): EnvField[] {
@@ -71,7 +83,7 @@ const hasAllKeys = (step: PlanStep, ctx: ExecContext) => {
 };
 
 export const envCreateFromExample: ActionHandler = {
-  check: async (step, ctx) => hasAllKeys(step, ctx) && isGitignored(ctx),
+  check: async (step, ctx) => hasAllKeys(step, ctx) && isGitignored(ctx, ENV_FILE),
   run: async (step, ctx) => {
     const lines = readEnvLines(ctx);
     const present = new Set(lines.map(keyOf));
@@ -82,7 +94,7 @@ export const envCreateFromExample: ActionHandler = {
       writeEnv(ctx, [...lines, ...missing.map((f) => `${f.key}=${formatValue(values[f.key] ?? '')}`)]);
       ctx.output(`.env atualizado com ${missing.length} chave(s).`);
     }
-    ensureGitignored(ctx);
+    ensureGitignored(ctx, ENV_FILE);
     return { ok: true };
   },
 };
@@ -97,7 +109,7 @@ export const envUpdateValues: ActionHandler = {
     const keys = new Set(fields.map((f) => f.key));
     const lines = readEnvLines(ctx).filter((line) => !keys.has(keyOf(line) ?? ''));
     writeEnv(ctx, [...lines, ...fields.map((f) => `${f.key}=${formatValue(values[f.key] ?? '')}`)]);
-    ensureGitignored(ctx);
+    ensureGitignored(ctx, ENV_FILE);
     ctx.output(`.env: ${fields.length} valor(es) substituído(s).`);
     return { ok: true };
   },

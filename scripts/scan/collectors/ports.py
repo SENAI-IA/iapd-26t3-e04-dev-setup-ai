@@ -1,7 +1,7 @@
-# Coletor de portas: indica se as portas usadas por PostgreSQL e WildFly estão ocupadas.
+# Coletor de portas: indica se as portas usadas por MySQL, PostgreSQL e WildFly estão ocupadas.
 import socket
 
-PORTS_OF_INTEREST = (5432, 8080, 9990)
+PORTS_OF_INTEREST = (3306, 5432, 8080, 9990)
 CONNECT_TIMEOUT_S = 0.3
 
 

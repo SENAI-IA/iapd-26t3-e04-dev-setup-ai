@@ -37,6 +37,7 @@ class IntellijTest(unittest.TestCase):
     def test_sem_instalacao_resulta_nulo(self):
         result = intellij.check("/tmp", home=self.home, root=self.root, proc_root=self.root)
         self.assertIsNone(result["installed"])
+        self.assertIsNone(result["configDir"])
 
     def test_versao_2025_1_nao_suporta_mcp(self):
         make_install(self.home, "intellij-idea-ultimate", "2025.1.2", "IU")
@@ -44,6 +45,7 @@ class IntellijTest(unittest.TestCase):
             result = intellij.check("/tmp", home=self.home, root=self.root)
         self.assertFalse(result["supportsMcp"])
         self.assertEqual(result["mcp"], "unsupported-version")
+        self.assertEqual(result["configDir"], os.path.join(self.home, ".config/JetBrains/Idea2025.1.2"))
 
     def test_ultimate_tem_prioridade_sobre_community_mais_nova(self):
         make_install(self.home, "intellij-idea-community", "2026.1", "IC")

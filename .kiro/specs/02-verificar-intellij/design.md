@@ -115,9 +115,11 @@ uma conexão local, sem chamar tool do MCP. `[A VALIDAR]` em 2025.2+.
 **DD-6 — Projeto aberto na IDE.** Lido de
 `~/.config/JetBrains/<Produto><Versão>/options/recentProjects.xml`: os abertos têm
 `RecentProjectMetaInfo opened="true"`. A chave usa `$USER_HOME$`, então o coletor expande
-a variável e compara com `os.path.realpath`. `[A VALIDAR]` o atraso de gravação do
-arquivo depois de abrir um projeto. Se for grande, trocar por uma chamada read-only ao
-MCP (ex.: `get_project_modules`).
+a variável e compara com `os.path.realpath`. Validado no 2026.3: o arquivo só é regravado de
+tempos em tempos e chega a marcar como aberto um projeto já fechado. Por isso, com o MCP
+ativo, `checkIde()` confirma com a chamada read-only `get_project_modules({ projectPath })`:
+a tool falha quando a pasta não pertence a nenhum projeto aberto. O arquivo vale só enquanto
+o MCP está desligado, e nesse caso o passo já fica bloqueado.
 
 **DD-7 — Abrir o projeto sem confiar no renderer.** `openProjectInIde()` não recebe
 argumento: usa `getSelectedProjectPath()` (spec 01, DD-4) e o launcher memorizado na
